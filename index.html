@@ -1,79 +1,76 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <meta name="description" content="VAYORA — Your global marketplace. Shop the world. Pay less.">
-  <title>VAYORA — Your global marketplace</title>
-  <style>
-    :root{color-scheme:dark;--bg:#0b1220;--panel:#121e31;--muted:#9aabc2;--text:#f7f9fc;--accent:#b8f36b;--line:rgba(255,255,255,.1)}
-    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 85% 0%,#1d3552 0,transparent 38%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
-    a{color:inherit;text-decoration:none}.wrap{max-width:1120px;margin:auto;padding:0 22px}
-    header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
-    .logo{font-size:25px;font-weight:900;letter-spacing:3px}.logo span{color:var(--accent)}
-    nav{display:flex;gap:26px;color:#c5d0df;font-size:14px}.actions{display:flex;align-items:center;gap:12px}
-    .pill{border:1px solid var(--line);border-radius:999px;padding:10px 15px;font-size:13px}.primary{background:var(--accent);color:#14200c;border:0;font-weight:800}
-    .hero{padding:82px 0 64px;display:grid;grid-template-columns:1.15fr .85fr;gap:42px;align-items:center}
-    .eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--accent);font-size:12px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
-    .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
-    h1{font-size:clamp(44px,7vw,76px);line-height:.99;letter-spacing:-3px;margin:20px 0}
-    h1 em{font-style:normal;color:var(--accent)}.lead{max-width:540px;color:#b2c0d2;font-size:17px;line-height:1.7}
-    .hero-cta{display:flex;gap:12px;margin-top:30px;flex-wrap:wrap}.hero-cta a{padding:14px 20px;border-radius:12px;font-weight:800;font-size:14px}
-    .showcase{position:relative;min-height:360px;border:1px solid var(--line);border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.02));padding:22px;overflow:hidden}
-    .glow{position:absolute;width:260px;height:260px;background:#a6e85b2a;filter:blur(70px);border-radius:50%;right:-30px;top:20px}
-    .product-grid{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:13px;height:100%}
-    .product{border:1px solid var(--line);background:#17253a;border-radius:18px;padding:15px;display:flex;flex-direction:column;justify-content:space-between;min-height:145px}
-    .product:nth-child(2){transform:translateY(25px)}.product:nth-child(3){transform:translateY(-8px)}
-    .visual{height:76px;display:grid;place-items:center;font-size:45px;background:linear-gradient(135deg,#263a52,#18263a);border-radius:13px}
-    .product strong{font-size:13px;margin-top:12px}.product small{color:var(--muted);margin-top:4px}
-    .section{padding:35px 0 70px}.section h2{font-size:27px;letter-spacing:-.7px;margin:0 0 9px}.sub{color:var(--muted);margin:0 0 24px}
-    .features{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.feature{padding:22px;border:1px solid var(--line);background:rgba(18,30,49,.7);border-radius:18px}
-    .feature .ico{font-size:23px}.feature h3{font-size:15px;margin:14px 0 7px}.feature p{font-size:13px;line-height:1.6;color:var(--muted);margin:0}
-    footer{border-top:1px solid var(--line);padding:24px 0;color:#8292a8;font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-    @media(max-width:720px){nav{display:none}.hero{grid-template-columns:1fr;padding:58px 0 40px;gap:30px}h1{letter-spacing:-2px}.showcase{min-height:320px}.features{grid-template-columns:1fr}.wrap{padding:0 18px}.section{padding-bottom:48px}}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f85625">
+<meta name="description" content="VAYORA – Entdecke Angebote aus aller Welt.">
+<title>VAYORA – Shop the world. Pay less.</title>
+<style>
+:root{--orange:#f85625;--ink:#242424;--muted:#777;--line:#eee;--bg:#f6f6f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;padding-bottom:72px}
+a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:var(--orange);color:white;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px #0001}
+.head{max-width:1180px;margin:auto;padding:12px 16px 10px;display:flex;align-items:center;gap:14px}
+.logo{font-size:25px;font-weight:900;letter-spacing:1.5px;white-space:nowrap}.logo span{color:#ffe66b}
+.search{display:flex;flex:1;background:white;border-radius:7px;overflow:hidden;height:42px}.search input{border:0;outline:0;min-width:0;flex:1;padding:0 13px;color:#333}.search button{border:0;background:#ffe66b;padding:0 16px;color:#333;font-weight:bold}
+.headlink{font-size:13px;font-weight:bold;white-space:nowrap}.subnav{max-width:1180px;margin:auto;display:flex;gap:22px;padding:0 16px 11px;font-size:13px;overflow:auto;white-space:nowrap}
+.wrap{max-width:1180px;margin:auto;padding:14px 14px 0}
+.promo{background:linear-gradient(110deg,#3b155e,#7425a5 55%,#f85625);border-radius:10px;color:white;padding:22px 20px;min-height:145px;display:flex;align-items:center;justify-content:space-between;overflow:hidden}
+.promo h1{font-size:clamp(25px,5vw,42px);line-height:1.03;margin:0 0 8px}.promo p{margin:0;font-size:14px}.promo .art{font-size:66px;filter:drop-shadow(0 5px 5px #0003)}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.strip div{background:white;border-radius:8px;text-align:center;padding:11px 5px;font-size:12px;font-weight:bold}.strip b{display:block;font-size:22px;margin-bottom:4px}
+.section{background:white;border-radius:9px;margin:12px 0;padding:15px}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.section h2{font-size:19px;margin:0}.hint{font-size:12px;color:var(--muted)}
+.categories{display:flex;gap:9px;overflow:auto;padding-bottom:2px}.cat{border:1px solid #eee;border-radius:20px;background:#fff;padding:9px 14px;white-space:nowrap;font-size:13px}.cat.active{background:#fff0eb;border-color:var(--orange);color:var(--orange);font-weight:bold}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.card{border:1px solid #eee;border-radius:8px;overflow:hidden;background:white;min-width:0;position:relative}
+.pic{height:150px;display:grid;place-items:center;background:linear-gradient(145deg,#f8f8f8,#eee);font-size:64px;position:relative}
+.tag{position:absolute;top:8px;left:8px;background:#ff4d37;color:white;font-size:10px;font-weight:bold;padding:4px 6px;border-radius:3px}
+.info{padding:10px}.name{font-size:13px;line-height:1.35;height:34px;overflow:hidden}.price{font-size:19px;font-weight:800;margin:8px 0 3px}.old{font-size:11px;color:#999;text-decoration:line-through;margin-left:4px}.rating{font-size:11px;color:#777}.add{margin-top:9px;border:0;border-radius:5px;background:#fff0eb;color:#e84c20;font-weight:bold;width:100%;padding:8px;font-size:12px}
+.deal{color:var(--orange);font-size:12px;font-weight:bold}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e8e8e8;display:flex;justify-content:space-around;padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:6}
+.bottom a{text-align:center;font-size:10px;color:#555;min-width:55px}.bottom b{display:block;font-size:21px;margin-bottom:2px;font-weight:400}.count{display:inline-block;background:var(--orange);color:white;border-radius:12px;padding:1px 5px;font-size:10px;vertical-align:top}
+.notice{text-align:center;color:#888;font-size:11px;padding:10px}
+@media(max-width:700px){.head{gap:9px;padding:10px}.logo{font-size:20px}.headlink{display:none}.subnav{gap:18px}.wrap{padding:10px 9px 0}.promo{min-height:125px;padding:17px}.promo .art{font-size:48px}.strip{gap:6px}.strip div{font-size:10px;padding:9px 3px}.strip b{font-size:19px}.section{padding:12px;margin:9px 0}.section h2{font-size:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pic{height:145px;font-size:62px}.info{padding:9px}.name{font-size:12px}.price{font-size:18px}}
+@media(min-width:701px){body{padding-bottom:0}.bottom{display:none}}
+</style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <a class="logo" href="#" aria-label="VAYORA home">VAY<span>O</span>RA</a>
-      <nav><a href="#discover">Discover</a><a href="#how">How it works</a><a href="#about">About</a></nav>
-      <div class="actions"><a class="pill" href="#discover">Explore</a><a class="pill primary" href="mailto:hello@vayora.com">Get in touch</a></div>
-    </header>
-    <main>
-      <section class="hero" id="discover">
-        <div>
-          <div class="eyebrow"><span class="dot"></span> A world of finds, one marketplace</div>
-          <h1>Shop the world.<br><em>Pay less.</em></h1>
-          <p class="lead">Discover products from sellers around the globe. VAYORA is building a simpler way to find great everyday finds from international shops.</p>
-          <div class="hero-cta"><a class="primary" href="#how">Discover VAYORA <span aria-hidden="true">→</span></a><a class="pill" href="#about">Our vision</a></div>
-        </div>
-        <div class="showcase" aria-label="Illustration of products from a global marketplace">
-          <div class="glow"></div><div class="product-grid">
-            <div class="product"><div class="visual">🎧</div><strong>Everyday tech</strong><small>Smart finds</small></div>
-            <div class="product"><div class="visual">👜</div><strong>Style & accessories</strong><small>Fresh discoveries</small></div>
-            <div class="product"><div class="visual">🏡</div><strong>Home essentials</strong><small>Made for living</small></div>
-            <div class="product"><div class="visual">⌚</div><strong>More to explore</strong><small>World of choice</small></div>
-          </div>
-        </div>
-      </section>
-      <section class="section" id="how">
-        <h2>A marketplace without borders.</h2>
-        <p class="sub">A new way to discover products and connect with independent sellers.</p>
-        <div class="features">
-          <article class="feature"><div class="ico">🌍</div><h3>Global discovery</h3><p>Explore products and ideas from sellers across different markets.</p></article>
-          <article class="feature"><div class="ico">🔎</div><h3>Easy to explore</h3><p>A clean, mobile-first shopping experience designed to make browsing simple.</p></article>
-          <article class="feature"><div class="ico">🤝</div><h3>Seller connections</h3><p>Our vision is to help buyers discover independent sellers around the world.</p></article>
-        </div>
-      </section>
-      <section class="section" id="about">
-        <h2>Big world. Better finds.</h2>
-        <p class="sub">VAYORA is at the beginning of its journey. We’re building the foundation for a global marketplace.</p>
-      </section>
-    </main>
-    <footer><span>© <span id="year">2026</span> VAYORA. All rights reserved.</span><span>Your global marketplace.</span></footer>
-  </div>
-  <script>document.getElementById('year').textContent=new Date().getFullYear();</script>
-</body>
-</html>
+<header class="top">
+ <div class="head">
+  <a class="logo" href="#">VAY<span>O</span>RA</a>
+  <form class="search" id="searchForm"><input id="searchInput" type="search" placeholder="Produkte, Marken und mehr suchen …" aria-label="Produkte suchen"><button aria-label="Suchen">⌕</button></form>
+  <a class="headlink" href="#konto">Anmelden</a><a class="headlink" href="#warenkorb">🛒 <span id="headCount">0</span></a>
+ </div>
+ <nav class="subnav"><a href="#angebote">Angebote des Tages</a><a href="#kategorien">Kategorien</a><a href="#produkte">Bestseller</a><a href="#verkaeufer">Verkäufer werden</a></nav>
+</header>
+<main class="wrap">
+ <section class="promo" id="angebote"><div><h1>Shop the world.<br>Pay less.</h1><p>Entdecke spannende Produkte aus aller Welt.</p></div><div class="art">🛍️🌏</div></section>
+ <div class="strip"><div><b>⚡</b>Tagesangebote</div><div><b>🚚</b>Weltweit entdecken</div><div><b>💎</b>Neue Fundstücke</div><div><b>❤️</b>Favoriten</div></div>
+ <section class="section" id="kategorien"><div class="sectionhead"><h2>Beliebte Kategorien</h2><span class="hint">Alles entdecken →</span></div><div class="categories" id="categories">
+ <button class="cat active" data-cat="Alle">Alle</button><button class="cat" data-cat="Technik">📱 Technik</button><button class="cat" data-cat="Mode">👕 Mode</button><button class="cat" data-cat="Wohnen">🏠 Wohnen</button><button class="cat" data-cat="Beauty">✨ Beauty</button><button class="cat" data-cat="Sport">⚽ Sport</button><button class="cat" data-cat="Accessoires">👜 Accessoires</button>
+ </div></section>
+ <section class="section" id="produkte"><div class="sectionhead"><h2>Entdecke unsere Auswahl</h2><span class="deal">ANGEBOTE</span></div><div class="grid" id="productGrid">
+ <article class="card" data-cat="Technik" data-name="Kabellose Bluetooth Kopfhörer"><div class="pic">🎧<span class="tag">ANGEBOT</span></div><div class="info"><div class="name">Kabellose Bluetooth-Kopfhörer</div><div class="price">12,90 € <span class="old">24,90 €</span></div><div class="rating">⭐ 4,8 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
+ <article class="card" data-cat="Wohnen" data-name="LED Schreibtischlampe"><div class="pic">💡<span class="tag">BELIEBT</span></div><div class="info"><div class="name">Moderne LED-Schreibtischlampe</div><div class="price">16,50 € <span class="old">29,90 €</span></div><div class="rating">⭐ 4,7 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
+ <article class="card" data-cat="Mode" data-name="Alltags Rucksack"><div class="pic">🎒</div><div class="info"><div class="name">Leichter Rucksack für jeden Tag</div><div class="price">18,99 € <span class="old">32,00 €</span></div><div class="rating">⭐ 4,6 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
+ <article class="card" data-cat="Beauty" data-name="Hautpflege Set"><div class="pic">🧴<span class="tag">NEU</span></div><div class="info"><div class="name">Pflege-Set für unterwegs</div><div class="price">9,90 € <span class="old">15,90 €</span></div><div class="rating">⭐ 4,9 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
+ <article class="card" data-cat="Accessoires" data-name="Armbanduhr"><div class="pic">⌚</div><div class="info"><div class="name">Minimalistische Armbanduhr</div><div class="price">21,90 € <span class="old">39,90 €</span></div><div class="rating">⭐ 4,5 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
+ <article class="card" data-cat="Sport" data-name="Fitness Trinkflasche"><div class="pic">🥤</div><div class="info"><div class="name">Wiederverwendbare Sportflasche</div><div class="price">7,50 € <span class="old">12,90 €</span></div><div class="rating">⭐ 4,7 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
+ <article class="card" data-cat="Wohnen" data-name="Dekokissen"><div class="pic">🛋️</div><div class="info"><div class="name">Weiches Dekokissen fürs Zuhause</div><div class="price">11,90 € <span class="old">19,90 €</span></div><div class="rating">⭐ 4,6 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
+ <article class="card" data-cat="Technik" data-name="Smartphone Zubehör"><div class="pic">📱</div><div class="info"><div class="name">Praktisches Smartphone-Zubehör</div><div class="price">5,90 € <span class="old">10,90 €</span></div><div class="rating">⭐ 4,8 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
+ </div><p class="notice" id="empty" hidden>Keine passenden Produkte gefunden.</p></section>
+ <section class="section" id="verkaeufer"><div class="sectionhead"><h2>Du möchtest verkaufen?</h2></div><p class="hint">Bald können Händler ihre Produkte auf VAYORA anbieten und Kunden weltweit erreichen.</p></section>
+ <p class="notice">VAYORA befindet sich im Aufbau. Produkte und Preise auf dieser Vorschau sind Platzhalter und können noch nicht gekauft werden.</p>
+</main>
+<nav class="bottom"><a href="#"><b>⌂</b>Start</a><a href="#kategorien"><b>▦</b>Kategorien</a><a href="#angebote"><b>⚡</b>Angebote</a><a href="#warenkorb"><b>🛒</b>Warenkorb <span class="count" id="bottomCount">0</span></a><a href="#konto"><b>☺</b>Konto</a></nav>
+<script>
+let cart=0;
+const updateCart=()=>{document.getElementById('headCount').textContent=cart;document.getElementById('bottomCount').textContent=cart};
+document.querySelectorAll('.add').forEach(btn=>btn.addEventListener('click',()=>{cart++;updateCart();btn.textContent='Hinzugefügt ✓';setTimeout(()=>btn.textContent='In den Warenkorb',900)}));
+document.querySelectorAll('.cat').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));btn.classList.add('active');filterProducts()}));
+function filterProducts(){const cat=document.querySelector('.cat.active').dataset.cat;const q=document.getElementById('searchInput').value.trim().toLowerCase();let shown=0;document.querySelectorAll('.card').forEach(card=>{const okCat=cat==='Alle'||card.dataset.cat===cat;const okQ=(card.dataset.name+' '+card.textContent).toLowerCase().includes(q);card.hidden=!(okCat&&okQ);if(!card.hidden)shown++});document.getElementById('empty').hidden=shown>0}
+document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();filterProducts();document.getElementById('produkte').scrollIntoView({behavior:'smooth'})});
+document.getElementById('searchInput').addEventListener('input',filterProducts);
+</script>
+</body></html>
