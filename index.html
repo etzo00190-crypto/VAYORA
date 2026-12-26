@@ -60,7 +60,7 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
  <article class="card" data-cat="Wohnen" data-name="Dekokissen"><div class="pic">🛋️</div><div class="info"><div class="name">Weiches Dekokissen fürs Zuhause</div><div class="price">11,90 € <span class="old">19,90 €</span></div><div class="rating">⭐ 4,6 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
  <article class="card" data-cat="Technik" data-name="Smartphone Zubehör"><div class="pic">📱</div><div class="info"><div class="name">Praktisches Smartphone-Zubehör</div><div class="price">5,90 € <span class="old">10,90 €</span></div><div class="rating">⭐ 4,8 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
  </div><p class="notice" id="empty" hidden>Keine passenden Produkte gefunden.</p></section>
- <section class="section" id="verkaeufer"><div class="sectionhead"><h2>Du möchtest verkaufen?</h2></div><p class="hint">Bald können Händler ihre Produkte auf VAYORA anbieten und Kunden weltweit erreichen.</p></section>
+ <section class="section" id="verkaeufer"><div class="sectionhead"><h2>Verkäuferbereich – Produkt testen</h2><span class="deal">VORSCHAU</span></div><p class="hint">Trage hier ein Beispielprodukt ein. Es erscheint anschließend in der Produktauswahl auf diesem Gerät.</p><form id="sellerForm" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px"><label style="font-size:12px">Produktname<input id="sellerName" required maxlength="70" placeholder="z. B. Bluetooth-Lautsprecher" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label><label style="font-size:12px">Preis in Euro<input id="sellerPrice" required type="number" min="0.01" max="99999" step="0.01" placeholder="19,99" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label><label style="font-size:12px">Kategorie<select id="sellerCategory" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px;background:white"><option>Technik</option><option>Mode</option><option>Wohnen</option><option>Beauty</option><option>Sport</option><option>Accessoires</option></select></label><label style="font-size:12px">Symbol<select id="sellerEmoji" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px;background:white"><option>📦</option><option>🎧</option><option>📱</option><option>👕</option><option>🏠</option><option>💡</option><option>🎒</option></select></label><button type="submit" style="grid-column:1/-1;border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">＋ Produkt hinzufügen</button></form><p class="hint" id="sellerStatus" role="status" style="margin-top:10px">Demo: Produkte werden nur lokal in diesem Browser gespeichert.</p></section>
  <p class="notice">VAYORA befindet sich im Aufbau. Produkte und Preise auf dieser Vorschau sind Platzhalter und können noch nicht gekauft werden.</p>
 </main>
 <nav class="bottom"><a href="#"><b>⌂</b>Start</a><a href="#kategorien"><b>▦</b>Kategorien</a><a href="#angebote"><b>⚡</b>Angebote</a><a href="#warenkorb"><b>🛒</b>Warenkorb <span class="count" id="bottomCount">0</span></a><a href="#konto"><b>☺</b>Konto</a></nav>
@@ -71,6 +71,30 @@ document.querySelectorAll('.add').forEach(btn=>btn.addEventListener('click',()=>
 document.querySelectorAll('.cat').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));btn.classList.add('active');filterProducts()}));
 function filterProducts(){const cat=document.querySelector('.cat.active').dataset.cat;const q=document.getElementById('searchInput').value.trim().toLowerCase();let shown=0;document.querySelectorAll('.card').forEach(card=>{const okCat=cat==='Alle'||card.dataset.cat===cat;const okQ=(card.dataset.name+' '+card.textContent).toLowerCase().includes(q);card.hidden=!(okCat&&okQ);if(!card.hidden)shown++});document.getElementById('empty').hidden=shown>0}
 document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();filterProducts();document.getElementById('produkte').scrollIntoView({behavior:'smooth'})});
+
 document.getElementById('searchInput').addEventListener('input',filterProducts);
+function addSellerProduct(p){
+ const card=document.createElement('article');card.className='card';card.dataset.cat=p.category;card.dataset.name=p.name;
+ const pic=document.createElement('div');pic.className='pic';pic.textContent=p.emoji;
+ const info=document.createElement('div');info.className='info';
+ const name=document.createElement('div');name.className='name';name.textContent=p.name;
+ const price=document.createElement('div');price.className='price';price.textContent=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(p.price);
+ const rating=document.createElement('div');rating.className='rating';rating.textContent='Neues Beispielprodukt';
+ const btn=document.createElement('button');btn.className='add';btn.textContent='In den Warenkorb';
+ btn.addEventListener('click',()=>{cart++;updateCart();btn.textContent='Hinzugefügt ✓';setTimeout(()=>btn.textContent='In den Warenkorb',900)});
+ info.append(name,price,rating,btn);card.append(pic,info);document.getElementById('productGrid').prepend(card);
+}
+let sellerProducts=[];try{sellerProducts=JSON.parse(localStorage.getItem('vayora_demo_products')||'[]')}catch(e){sellerProducts=[]}
+sellerProducts.forEach(addSellerProduct);
+document.getElementById('sellerForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const product={name:document.getElementById('sellerName').value.trim(),price:Number(document.getElementById('sellerPrice').value),category:document.getElementById('sellerCategory').value,emoji:document.getElementById('sellerEmoji').value};
+ if(!product.name||!Number.isFinite(product.price)||product.price<=0)return;
+ sellerProducts.push(product);
+ try{localStorage.setItem('vayora_demo_products',JSON.stringify(sellerProducts));document.getElementById('sellerStatus').textContent='Produkt hinzugefügt und auf diesem Gerät gespeichert.'}
+ catch(err){document.getElementById('sellerStatus').textContent='Produkt hinzugefügt. Lokales Speichern ist in diesem Browser nicht verfügbar.'}
+ addSellerProduct(product);e.target.reset();filterProducts();
+ document.getElementById('produkte').scrollIntoView({behavior:'smooth'});
+});
 </script>
 </body></html>
