@@ -619,11 +619,27 @@ async function loadBuyerOrders(userId){
  if(error){list.textContent='Bestellungen konnten nicht geladen werden: '+error.message;return}
  list.replaceChildren();
  if(!data?.length){list.textContent='Du hast bisher noch keine Bestellungen.';return}
+ const orderIds=data.map(order=>order.id);
+ const {data:items,error:itemError}=await db.from('order_items').select('id,order_id,product_name,unit_price,quantity,currency,status').in('order_id',orderIds);
+ if(itemError){list.textContent='Bestellstatus konnten nicht geladen werden: '+itemError.message;return}
+ const statusLabels={pending:'Eingegangen',processing:'In Bearbeitung',shipped:'Versendet',delivered:'Abgeschlossen',cancelled:'Storniert'};
  data.forEach(order=>{
-  const row=document.createElement('div');row.style.cssText='padding:10px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere';
+  const row=document.createElement('div');row.style.cssText='padding:12px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere';
   const date=new Date(order.created_at).toLocaleString('de-DE');
   const total=new Intl.NumberFormat('de-DE',{style:'currency',currency:order.currency||'EUR'}).format(Number(order.total_amount));
-  row.textContent=date+' · '+total+' · Status: '+order.status+' · Bestellnummer: '+order.id;
+  const heading=document.createElement('strong');heading.textContent=date+' · '+total;
+  const number=document.createElement('div');number.className='hint';number.textContent='Bestellnummer: '+order.id;
+  row.append(heading,number);
+  const orderItems=items.filter(item=>item.order_id===order.id);
+  orderItems.forEach(item=>{
+   const line=document.createElement('div');line.style.cssText='margin-top:9px;padding:9px;background:#f7f7f7;border-radius:8px';
+   const name=document.createElement('strong');name.textContent=item.product_name;
+   const details=document.createElement('div');details.className='hint';
+   const itemTotal=new Intl.NumberFormat('de-DE',{style:'currency',currency:item.currency||order.currency||'EUR'}).format(Number(item.unit_price)*Number(item.quantity));
+   details.textContent='Menge: '+item.quantity+' · '+itemTotal;
+   const status=document.createElement('div');status.style.cssText='margin-top:5px;font-weight:600';status.textContent='Status: '+(statusLabels[item.status]||item.status);
+   line.append(name,details,status);row.append(line);
+  });
   list.append(row);
  });
 }
