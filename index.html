@@ -33,7 +33,20 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 .notice{text-align:center;color:#888;font-size:11px;padding:10px}
 @media(max-width:700px){.head{gap:9px;padding:10px}.logo{font-size:20px}.headlink{display:none}.subnav{gap:18px}.wrap{padding:10px 9px 0}.promo{min-height:125px;padding:17px}.promo .art{font-size:48px}.strip{gap:6px}.strip div{font-size:10px;padding:9px 3px}.strip b{font-size:19px}.section{padding:12px;margin:9px 0}.section h2{font-size:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pic{height:145px;font-size:62px}.info{padding:9px}.name{font-size:12px}.price{font-size:18px}}
 @media(min-width:701px){body{padding-bottom:0}.bottom{display:none}}
-</style>
+
+.detail-backdrop{position:fixed;inset:0;background:#0009;z-index:20;display:none;align-items:center;justify-content:center;padding:14px}
+.detail-backdrop.open{display:flex}.detail-panel{width:min(720px,100%);max-height:90vh;overflow:auto;background:white;border-radius:12px;position:relative;box-shadow:0 12px 45px #0004}
+.detail-close{position:absolute;right:12px;top:12px;border:0;border-radius:50%;width:36px;height:36px;background:#f3f3f3;font-size:22px;z-index:1}
+.detail-content{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:22px}
+.detail-image{min-height:260px;background:#f7f7f7;border-radius:8px;display:grid;place-items:center;overflow:hidden;font-size:70px}
+.detail-image img{width:100%;height:100%;max-height:360px;object-fit:contain;background:white}
+.detail-copy{padding:10px 24px 10px 0}.detail-copy h2{font-size:23px;line-height:1.2;margin:8px 0 12px}
+.detail-price{font-size:27px;font-weight:800;color:#e84c20;margin:10px 0}
+.detail-description{font-size:14px;line-height:1.55;color:#555;white-space:pre-wrap;overflow-wrap:anywhere}
+.seller-box{margin-top:18px;padding:12px;background:#f7f7f7;border-radius:8px;font-size:13px}
+.detail-foot{padding:0 22px 18px;color:#888;font-size:11px}
+@media(max-width:600px){.detail-content{grid-template-columns:1fr;gap:12px;padding:14px}.detail-image{min-height:210px;height:210px}.detail-copy{padding:0}.detail-copy h2{font-size:20px}.detail-foot{padding:0 14px 14px}}
+\n</style>
 </head>
 <body>
 <header class="top">
@@ -85,7 +98,24 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 <p class="hint" id="sellerStatus" role="status" style="margin-top:10px">Verbinde mit VAYORA …</p></section>
  <p class="notice">VAYORA befindet sich im Aufbau. Produkte und Preise auf dieser Vorschau sind Platzhalter und können noch nicht gekauft werden.</p>
 </main>
-<nav class="bottom"><a href="#"><b>⌂</b>Start</a><a href="#kategorien"><b>▦</b>Kategorien</a><a href="#angebote"><b>⚡</b>Angebote</a><a href="#warenkorb"><b>🛒</b>Warenkorb <span class="count" id="bottomCount">0</span></a><a href="#konto"><b>☺</b>Konto</a></nav>
+
+<div class="detail-backdrop" id="detailBackdrop" role="dialog" aria-modal="true" aria-labelledby="detailName">
+ <div class="detail-panel">
+  <button class="detail-close" id="detailClose" type="button" aria-label="Schließen">×</button>
+  <div class="detail-content">
+   <div class="detail-image" id="detailImage">📦</div>
+   <div class="detail-copy">
+    <div class="hint" id="detailCategory">Produkt</div>
+    <h2 id="detailName">Produktdetails</h2>
+    <div class="detail-price" id="detailPrice"></div>
+    <div class="detail-description" id="detailDescription">Produktbeschreibung</div>
+    <div class="seller-box"><strong>Verkäufer</strong><div id="detailSeller" style="margin-top:5px">VAYORA-Händler</div></div>
+   </div>
+  </div>
+  <div class="detail-foot">Produktdetails ansehen – die Kauf- und Bezahlfunktion wird später ergänzt.</div>
+ </div>
+</div>
+\n<nav class="bottom"><a href="#"><b>⌂</b>Start</a><a href="#kategorien"><b>▦</b>Kategorien</a><a href="#angebote"><b>⚡</b>Angebote</a><a href="#warenkorb"><b>🛒</b>Warenkorb <span class="count" id="bottomCount">0</span></a><a href="#konto"><b>☺</b>Konto</a></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL='https://jknosgkonqijrfytxtsp.supabase.co';
@@ -101,7 +131,7 @@ document.getElementById('searchInput').addEventListener('input',filterProducts);
 const statusEl=document.getElementById('sellerStatus');
 function say(msg){statusEl.textContent=msg}
 function addLiveProduct(p){
- const card=document.createElement('article');card.className='card';card.dataset.cat=p.categories?.name||'Alle';card.dataset.name=p.name;
+ const card=document.createElement('article');card.className='card live-product';card.dataset.productId=p.id;card.dataset.cat=p.categories?.name||'Alle';card.dataset.name=p.name;
  const pic=document.createElement('div');pic.className='pic';if(p.image_url){const image=document.createElement('img');image.src=p.image_url;image.alt=p.name;image.loading='lazy';pic.append(image)}else{pic.textContent='📦'}
  const info=document.createElement('div');info.className='info';
  const name=document.createElement('div');name.className='name';name.textContent=p.name;
@@ -110,7 +140,49 @@ function addLiveProduct(p){
  const btn=document.createElement('button');btn.className='add';btn.textContent='In den Warenkorb';btn.addEventListener('click',()=>{cart++;updateCart();btn.textContent='Hinzugefügt ✓';setTimeout(()=>btn.textContent='In den Warenkorb',900)});
  info.append(name,price,rating,btn);card.append(pic,info);document.getElementById('productGrid').prepend(card);
 }
-async function loadCategories(){
+
+async function openProductDetail(card){
+ const backdrop=document.getElementById('detailBackdrop');
+ const imageBox=document.getElementById('detailImage');
+ const nameEl=document.getElementById('detailName');
+ const priceEl=document.getElementById('detailPrice');
+ const descEl=document.getElementById('detailDescription');
+ const sellerEl=document.getElementById('detailSeller');
+ const categoryEl=document.getElementById('detailCategory');
+ imageBox.replaceChildren();imageBox.textContent='📦';
+ nameEl.textContent=card.dataset.name||'Produkt';
+ priceEl.textContent='';
+ descEl.textContent='Produktinformationen werden geladen …';
+ sellerEl.textContent='VAYORA-Händler';
+ categoryEl.textContent=card.dataset.cat||'Produkt';
+ backdrop.classList.add('open');document.body.style.overflow='hidden';
+ const productId=card.dataset.productId;
+ if(!productId){
+  const price=card.querySelector('.price')?.textContent||'';
+  priceEl.textContent=price;
+  descEl.textContent='Dies ist ein Beispielprodukt aus der Vorschau. Echte Produktinformationen erscheinen hier, sobald ein Händler sein Angebot veröffentlicht.';
+  sellerEl.textContent='Beispielangebot – kein echter Verkäufer';
+  return;
+ }
+ const {data:p,error}=await db.from('products').select('id,name,description,price,currency,image_url,stock,seller_id,categories(name)').eq('id',productId).eq('status','published').maybeSingle();
+ if(error||!p){descEl.textContent=error?'Produktdetails konnten nicht geladen werden: '+error.message:'Dieses Produkt ist nicht mehr verfügbar.';return}
+ nameEl.textContent=p.name;
+ priceEl.textContent=new Intl.NumberFormat('de-DE',{style:'currency',currency:p.currency||'EUR'}).format(Number(p.price));
+ descEl.textContent=p.description||'Der Verkäufer hat noch keine Beschreibung hinzugefügt.';
+ categoryEl.textContent=p.categories?.name||'Produkt';
+ if(p.image_url){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;imageBox.replaceChildren(img)}
+ const {data:seller}=await db.from('seller_profiles').select('shop_name,country').eq('user_id',p.seller_id).maybeSingle();
+ sellerEl.textContent=(seller?.shop_name||'VAYORA-Händler')+(seller?.country?' · '+seller.country:'');
+}
+document.getElementById('productGrid').addEventListener('click',e=>{
+ if(e.target.closest('.add'))return;
+ const card=e.target.closest('.card');if(card&&!card.hidden)openProductDetail(card);
+});
+function closeProductDetail(){document.getElementById('detailBackdrop').classList.remove('open');document.body.style.overflow=''}
+document.getElementById('detailClose').addEventListener('click',closeProductDetail);
+document.getElementById('detailBackdrop').addEventListener('click',e=>{if(e.target.id==='detailBackdrop')closeProductDetail()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProductDetail()});
+\nasync function loadCategories(){
  const {data,error}=await db.from('categories').select('id,name').order('name');
  if(error){say('Kategorien konnten nicht geladen werden: '+error.message);return}
  const select=document.getElementById('realCategory');select.replaceChildren();
