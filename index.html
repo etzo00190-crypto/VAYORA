@@ -649,7 +649,11 @@ async function loadBuyerOrders(userId){
    details.textContent='Menge: '+item.quantity+' · '+itemTotal;
    const status=document.createElement('div');status.style.cssText='margin-top:5px;font-weight:600';status.textContent='Status: '+(statusLabels[item.status]||item.status);
    line.append(name,details,status);
-   if(item.tracking_number){const tracking=document.createElement('div');tracking.style.cssText='margin-top:5px;font-size:12px;overflow-wrap:anywhere';tracking.textContent='Sendungsnummer: '+item.tracking_number;line.append(tracking)}
+   if(item.tracking_number){
+    const tracking=document.createElement('div');tracking.style.cssText='margin-top:5px;font-size:12px;overflow-wrap:anywhere';tracking.textContent='Sendungsnummer: '+item.tracking_number;
+    const trackLink=document.createElement('a');trackLink.href='https://t.17track.net/en#nums='+encodeURIComponent(item.tracking_number);trackLink.target='_blank';trackLink.rel='noopener noreferrer';trackLink.textContent='Sendung verfolgen';trackLink.style.cssText='display:inline-block;margin-top:6px;color:#e95420;font-weight:700;text-decoration:underline';
+    line.append(tracking,trackLink);
+   }
    row.append(line);
   });
   list.append(row);
