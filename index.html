@@ -126,6 +126,15 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
   <div class="detail-foot">Produktdetails ansehen – die Kauf- und Bezahlfunktion wird später ergänzt.</div>
  </div>
 </div>
+
+<div class="shop-backdrop" id="shopBackdrop" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+ <div class="shop-panel">
+  <button class="detail-close" id="shopClose" type="button" aria-label="Shop schließen">×</button>
+  <h2 id="shopTitle">VAYORA-Shop</h2>
+  <p class="hint" id="shopCountry"></p>
+  <div id="shopProducts" style="margin-top:14px">Produkte werden geladen …</div>
+ </div>
+</div>
 \n<nav class="bottom"><a href="#"><b>⌂</b>Start</a><a href="#kategorien"><b>▦</b>Kategorien</a><a href="#angebote"><b>⚡</b>Angebote</a><a href="#warenkorb"><b>🛒</b>Warenkorb <span class="count" id="bottomCount">0</span></a><a href="#konto"><b>☺</b>Konto</a></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
