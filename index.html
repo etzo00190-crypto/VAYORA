@@ -120,7 +120,9 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
  <div class="cart-panel"><button class="detail-close" id="cartClose" type="button" aria-label="Warenkorb schließen">×</button>
  <h2 id="cartTitle">Dein Warenkorb</h2><div id="cartItemsList" style="margin-top:12px">Dein Warenkorb ist noch leer.</div>
  <div class="cart-total"><span>Zwischensumme</span><span id="cartTotal">0,00 €</span></div>
- <p class="hint">Dies ist zunächst ein Warenkorb zur Vorschau. Bestellung und Bezahlung werden später ergänzt.</p></div></div>
+ <button id="checkoutBtn" type="button" style="width:100%;border:0;border-radius:7px;background:#f85625;color:white;padding:13px;font-weight:bold">Bestellung aufgeben</button>
+ <p id="checkoutStatus" class="hint" role="status" style="margin-top:9px"></p>
+ <p class="hint">Bestellungen werden zunächst ohne Bezahlung angelegt. Beispielprodukte aus der Vorschau können nicht bestellt werden.</p></div></div>
 
 <div class="detail-backdrop" id="detailBackdrop" role="dialog" aria-modal="true" aria-labelledby="detailName">
  <div class="detail-panel">
@@ -194,11 +196,29 @@ function addFromCard(card,button){
  if(!price){say('Für dieses Produkt ist kein gültiger Preis hinterlegt.');return}
  addCartItem({id:card.dataset.productId||'demo-'+name,name,price,sellerId:card.dataset.sellerId||''},button);
 }
+async function placeOrder(){
+ const status=document.getElementById('checkoutStatus');
+ const button=document.getElementById('checkoutBtn');
+ if(!cartItems.length){status.textContent='Dein Warenkorb ist leer.';return}
+ if(cartItems.some(item=>String(item.id).startsWith('demo-'))){status.textContent='Bitte entferne zuerst die Beispielprodukte. Nur echte Händlerprodukte können bestellt werden.';return}
+ button.disabled=true;button.textContent='Bestellung wird erstellt …';status.textContent='';
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(!session){status.textContent='Bitte melde dich zuerst an. Die Käufer-Anmeldung ergänzen wir als Nächstes.';return}
+  const items=cartItems.map(item=>({product_id:item.id,quantity:item.quantity}));
+  const {data,error}=await db.rpc('create_vayora_order',{p_items:items});
+  if(error){status.textContent='Bestellung fehlgeschlagen: '+error.message;return}
+  cartItems=[];updateCart();
+  status.textContent='Bestellung erfolgreich angelegt. Bestellnummer: '+data;
+  say('Eine neue Bestellung wurde angelegt.');
+ }catch(error){status.textContent='Fehler: '+(error.message||error)}
+ finally{button.disabled=false;button.textContent='Bestellung aufgeben'}
+}
+document.getElementById('checkoutBtn').addEventListener('click',placeOrder);
 document.querySelectorAll('.add').forEach(btn=>btn.addEventListener('click',()=>addFromCard(btn.closest('.card'),btn)));
 document.querySelectorAll('a[href="#warenkorb"]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();document.getElementById('cartBackdrop').classList.add('open')}));
 document.getElementById('cartClose').addEventListener('click',()=>document.getElementById('cartBackdrop').classList.remove('open'));
 document.getElementById('cartBackdrop').addEventListener('click',e=>{if(e.target.id==='cartBackdrop')e.currentTarget.classList.remove('open')});
-document.querySelectorAll('.add').forEach(btn=>btn.addEventListener('click',()=>{cart++;updateCart();btn.textContent='Hinzugefügt ✓';setTimeout(()=>btn.textContent='In den Warenkorb',900)}));
 document.querySelectorAll('.cat').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));btn.classList.add('active');filterProducts()}));
 function filterProducts(){const cat=document.querySelector('.cat.active').dataset.cat;const q=document.getElementById('searchInput').value.trim().toLowerCase();let shown=0;document.querySelectorAll('.card').forEach(card=>{const okCat=cat==='Alle'||card.dataset.cat===cat;const okQ=(card.dataset.name+' '+card.textContent).toLowerCase().includes(q);card.hidden=!(okCat&&okQ);if(!card.hidden)shown++});document.getElementById('empty').hidden=shown>0}
 document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();filterProducts();document.getElementById('produkte').scrollIntoView({behavior:'smooth'})});
