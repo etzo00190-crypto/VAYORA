@@ -46,6 +46,8 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 .detail-description{font-size:14px;line-height:1.55;color:#555;white-space:pre-wrap;overflow-wrap:anywhere}
 .seller-box{margin-top:18px;padding:12px;background:#f7f7f7;border-radius:8px;font-size:13px}
 .detail-foot{padding:0 22px 18px;color:#888;font-size:11px}
+.shop-backdrop{position:fixed;inset:0;background:#0009;z-index:25;display:none;align-items:center;justify-content:center;padding:14px}
+.shop-backdrop.open{display:flex}.shop-panel{background:white;border-radius:12px;width:min(680px,100%);max-height:88vh;overflow:auto;padding:18px}.shop-product{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #eee;align-items:center}.shop-product img{width:72px;height:72px;object-fit:contain;background:#f7f7f7;border-radius:7px}.shop-product strong{display:block;font-size:14px}.shop-product span{font-size:13px;color:#e84c20;font-weight:bold}
 @media(max-width:600px){.detail-content{grid-template-columns:1fr;gap:12px;padding:14px}.detail-image{min-height:210px;height:210px}.detail-copy{padding:0}.detail-copy h2{font-size:20px}.detail-foot{padding:0 14px 14px}}
 \n</style>
 </head>
@@ -118,7 +120,7 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
     <h2 id="detailName">Produktdetails</h2>
     <div class="detail-price" id="detailPrice"></div>
     <div class="detail-description" id="detailDescription">Produktbeschreibung</div>
-    <div class="seller-box"><strong>Verkäufer</strong><div id="detailSeller" style="margin-top:5px">VAYORA-Händler</div></div>
+    <div class="seller-box"><strong>Verkäufer</strong><div id="detailSeller" style="margin-top:5px">VAYORA-Händler</div><button id="openSellerShopBtn" type="button" style="margin-top:10px;border:1px solid #f85625;color:#e84c20;background:white;border-radius:6px;padding:8px 12px;font-weight:bold" hidden>Shop ansehen</button></div>
    </div>
   </div>
   <div class="detail-foot">Produktdetails ansehen – die Kauf- und Bezahlfunktion wird später ergänzt.</div>
@@ -140,7 +142,7 @@ document.getElementById('searchInput').addEventListener('input',filterProducts);
 const statusEl=document.getElementById('sellerStatus');
 function say(msg){statusEl.textContent=msg}
 function addLiveProduct(p){
- const card=document.createElement('article');card.className='card live-product';card.dataset.productId=p.id;card.dataset.cat=p.categories?.name||'Alle';card.dataset.name=p.name;
+ const card=document.createElement('article');card.className='card live-product';card.dataset.productId=p.id;card.dataset.cat=p.categories?.name||'Alle';card.dataset.name=p.name;card.dataset.sellerId=p.seller_id||'';
  const pic=document.createElement('div');pic.className='pic';if(p.image_url){const image=document.createElement('img');image.src=p.image_url;image.alt=p.name;image.loading='lazy';pic.append(image)}else{pic.textContent='📦'}
  const info=document.createElement('div');info.className='info';
  const name=document.createElement('div');name.className='name';name.textContent=p.name;
@@ -182,12 +184,36 @@ async function openProductDetail(card){
  if(p.image_url){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;imageBox.replaceChildren(img)}
  const {data:seller}=await db.from('seller_profiles').select('shop_name,country').eq('user_id',p.seller_id).maybeSingle();
  sellerEl.textContent=(seller?.shop_name||'VAYORA-Händler')+(seller?.country?' · '+seller.country:'');
+  const shopBtn=document.getElementById('openSellerShopBtn');shopBtn.hidden=false;shopBtn.dataset.sellerId=p.seller_id;
 }
 document.getElementById('productGrid').addEventListener('click',e=>{
  if(e.target.closest('.add'))return;
  const card=e.target.closest('.card');if(card&&!card.hidden)openProductDetail(card);
 });
 function closeProductDetail(){document.getElementById('detailBackdrop').classList.remove('open');document.body.style.overflow=''}
+
+async function openSellerShop(sellerId){
+ const back=document.getElementById('shopBackdrop'),list=document.getElementById('shopProducts');
+ back.classList.add('open');list.textContent='Produkte werden geladen …';
+ const {data:profile}=await db.from('seller_profiles').select('shop_name,country').eq('user_id',sellerId).maybeSingle();
+ document.getElementById('shopTitle').textContent=profile?.shop_name||'VAYORA-Shop';
+ document.getElementById('shopCountry').textContent=profile?.country||'';
+ const {data,error}=await db.from('products').select('id,name,price,currency,image_url').eq('seller_id',sellerId).eq('status','published').order('created_at',{ascending:false});
+ list.replaceChildren();
+ if(error){list.textContent='Shop-Produkte konnten nicht geladen werden: '+error.message;return}
+ if(!data?.length){list.textContent='Dieser Shop hat aktuell keine veröffentlichten Produkte.';return}
+ data.forEach(p=>{
+  const row=document.createElement('div');row.className='shop-product';
+  if(p.image_url){const img=document.createElement('img');img.src=p.image_url;img.alt=p.name;row.append(img)}
+  const info=document.createElement('div');info.style.flex='1';
+  const name=document.createElement('strong');name.textContent=p.name;
+  const price=document.createElement('span');price.textContent=new Intl.NumberFormat('de-DE',{style:'currency',currency:p.currency||'EUR'}).format(Number(p.price));
+  info.append(name,price);row.append(info);list.append(row);
+ });
+}
+document.getElementById('openSellerShopBtn').addEventListener('click',e=>openSellerShop(e.currentTarget.dataset.sellerId));
+document.getElementById('shopClose').addEventListener('click',()=>document.getElementById('shopBackdrop').classList.remove('open'));
+document.getElementById('shopBackdrop').addEventListener('click',e=>{if(e.target.id==='shopBackdrop')e.currentTarget.classList.remove('open')});
 document.getElementById('detailClose').addEventListener('click',closeProductDetail);
 document.getElementById('detailBackdrop').addEventListener('click',e=>{if(e.target.id==='detailBackdrop')closeProductDetail()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProductDetail()});
@@ -199,7 +225,7 @@ async function loadCategories(){
  data.forEach(cat=>{const opt=document.createElement('option');opt.value=cat.id;opt.textContent=cat.name;select.append(opt)});
 }
 async function loadLiveProducts(){
- const {data,error}=await db.from('products').select('id,name,price,currency,image_url,category_id,categories(name)').eq('status','published').order('created_at',{ascending:false});
+ const {data,error}=await db.from('products').select('id,name,price,currency,image_url,category_id,seller_id,categories(name)').eq('status','published').order('created_at',{ascending:false});
  if(error){say('Produkte konnten nicht geladen werden: '+error.message);return}
  document.querySelectorAll('.live-product').forEach(el=>el.remove());
  data.forEach(p=>{const before=document.getElementById('productGrid').children.length;addLiveProduct(p);document.getElementById('productGrid').firstElementChild.classList.add('live-product')});
