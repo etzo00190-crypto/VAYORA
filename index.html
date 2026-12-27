@@ -82,7 +82,20 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
  <article class="card" data-cat="Wohnen" data-name="Dekokissen"><div class="pic">🛋️</div><div class="info"><div class="name">Weiches Dekokissen fürs Zuhause</div><div class="price">11,90 € <span class="old">19,90 €</span></div><div class="rating">⭐ 4,6 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
  <article class="card" data-cat="Technik" data-name="Smartphone Zubehör"><div class="pic">📱</div><div class="info"><div class="name">Praktisches Smartphone-Zubehör</div><div class="price">5,90 € <span class="old">10,90 €</span></div><div class="rating">⭐ 4,8 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
  </div><p class="notice" id="empty" hidden>Keine passenden Produkte gefunden.</p></section>
- <section class="section" id="verkaeufer"><div class="sectionhead"><h2 id="sellerSectionTitle">Händlerbereich</h2><span class="deal">BETA</span></div>
+ <section class="section" id="konto"><div class="sectionhead"><h2>Mein Käuferkonto</h2><span class="deal">KUNDENBEREICH</span></div>
+<p class="hint">Registriere dich als Käufer, melde dich an und behalte deine Bestellungen im Blick.</p>
+<div id="buyerAuthPanel" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px">
+<label style="font-size:12px;grid-column:1/-1">E-Mail<input id="buyerEmail" type="email" autocomplete="email" placeholder="name@beispiel.de" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
+<label style="font-size:12px;grid-column:1/-1">Passwort<input id="buyerPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Mindestens 8 Zeichen" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
+<button type="button" onclick="registerBuyer()" style="border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">Konto erstellen</button>
+<button type="button" onclick="loginBuyer()" style="border:1px solid #f85625;border-radius:6px;background:white;color:#e84c20;padding:12px;font-weight:bold">Anmelden</button>
+<p id="buyerAuthStatus" class="hint" role="status" style="grid-column:1/-1"></p>
+</div>
+<div id="buyerDashboard" hidden style="margin-top:12px">
+<p id="buyerSignedInAs" class="hint"></p><h3 style="font-size:16px">Meine Bestellungen</h3><div id="buyerOrders" class="hint">Bestellungen werden geladen …</div>
+<button id="buyerLogoutBtn" type="button" style="margin-top:12px;border:1px solid #ddd;background:white;border-radius:6px;padding:9px 14px">Abmelden</button>
+</div></section>
+<section class="section" id="verkaeufer"><div class="sectionhead"><h2 id="sellerSectionTitle">Händlerbereich</h2><span class="deal">BETA</span></div>
 <p class="hint">Melde dich an oder registriere deinen Shop. Nach der Anmeldung kannst du Produkte in die gemeinsame VAYORA-Datenbank einstellen.</p>
 <div id="authPanel" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px">
 <label style="font-size:12px">Shopname (nur bei Registrierung)<input id="shopName" maxlength="80" placeholder="Mein VAYORA-Shop" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
@@ -496,15 +509,26 @@ async function ensureSellerProfile(user){
 }
 async function updateAuthUI(session){
  const loggedIn=!!session;
+ const isBuyer=loggedIn&&session.user.user_metadata?.account_type==='buyer';
+ document.getElementById('buyerAuthPanel').hidden=loggedIn;
+ document.getElementById('buyerDashboard').hidden=!isBuyer;
  document.getElementById('authPanel').hidden=loggedIn;
- document.getElementById('sellerTools').hidden=!loggedIn;
+ document.getElementById('sellerTools').hidden=!loggedIn||isBuyer;
  const topTab=document.getElementById('sellerTopTab');
  const bottomTab=document.getElementById('sellerBottomTab');
  const sectionTitle=document.getElementById('sellerSectionTitle');
- if(topTab){topTab.textContent=loggedIn?'Mein Händlerbereich':'Verkäufer werden';}
- if(bottomTab){bottomTab.hidden=!loggedIn;}
- if(sectionTitle){sectionTitle.textContent=loggedIn?'Mein Händlerbereich':'Händlerbereich';}
- if(loggedIn){document.getElementById('signedInAs').textContent='Angemeldet als '+session.user.email;await ensureSellerProfile(session.user);await loadSellerVerification(session.user.id);await loadAdminPanel(session.user.id)}else{document.getElementById('verificationPanel').hidden=true;document.getElementById('realProductForm').hidden=true;document.getElementById('adminPanel').hidden=true}
+ if(topTab){topTab.textContent=loggedIn&&!isBuyer?'Mein Händlerbereich':'Verkäufer werden';}
+ if(bottomTab){bottomTab.hidden=!loggedIn||isBuyer;}
+ if(sectionTitle){sectionTitle.textContent=loggedIn&&!isBuyer?'Mein Händlerbereich':'Händlerbereich';}
+ if(isBuyer){
+  document.getElementById('buyerSignedInAs').textContent='Angemeldet als '+session.user.email;
+  await loadBuyerOrders(session.user.id);
+ }else if(loggedIn){
+  document.getElementById('signedInAs').textContent='Angemeldet als '+session.user.email;
+  await ensureSellerProfile(session.user);await loadSellerVerification(session.user.id);await loadAdminPanel(session.user.id);
+ }else{
+  document.getElementById('verificationPanel').hidden=true;document.getElementById('realProductForm').hidden=true;document.getElementById('adminPanel').hidden=true;
+ }
 }
 async function saveSellerProfile(){
  const btn=document.getElementById('saveProfileBtn');
@@ -531,12 +555,49 @@ async function registerSeller(){
   const email=document.getElementById('sellerEmail').value.trim(),password=document.getElementById('sellerPassword').value,shop=document.getElementById('shopName').value.trim();
   if(!email||password.length<8||!shop){say('Bitte Shopname, E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.');return}
   say('Registrierung läuft …');
-  const {data,error}=await db.auth.signUp({email,password,options:{data:{shop_name:shop}}});
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{shop_name:shop,account_type:'seller'}}});
   if(error){say('Registrierung fehlgeschlagen: '+error.message);return}
   if(data.session){await updateAuthUI(data.session);say('Shopkonto erstellt. Du kannst jetzt Produkte einstellen.')}
   else say('Registrierung gestartet. Bitte bestätige zuerst den Link in deiner E-Mail und melde dich danach hier an.');
  }catch(e){say('Registrierungsfehler: '+(e.message||e))}
 }
+async function registerBuyer(){
+ const email=document.getElementById('buyerEmail').value.trim(),password=document.getElementById('buyerPassword').value;
+ const status=document.getElementById('buyerAuthStatus');
+ if(!email||password.length<8){status.textContent='Bitte E-Mail und Passwort mit mindestens 8 Zeichen eingeben.';return}
+ status.textContent='Registrierung läuft …';
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{account_type:'buyer'}}});
+ if(error){status.textContent='Registrierung fehlgeschlagen: '+error.message;return}
+ if(data.session){await updateAuthUI(data.session);status.textContent='Käuferkonto erstellt.'}
+ else status.textContent='Bitte bestätige den Link in deiner E-Mail und melde dich danach hier an.';
+}
+async function loginBuyer(){
+ const email=document.getElementById('buyerEmail').value.trim(),password=document.getElementById('buyerPassword').value;
+ const status=document.getElementById('buyerAuthStatus');
+ if(!email||!password){status.textContent='Bitte E-Mail und Passwort eingeben.';return}
+ status.textContent='Anmeldung läuft …';
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){status.textContent='Anmeldung fehlgeschlagen: '+error.message;return}
+ if(data.user.user_metadata?.account_type!=='buyer'){
+  await db.auth.signOut();status.textContent='Dieses Konto ist als Händlerkonto registriert. Bitte den Händlerbereich verwenden.';return;
+ }
+ await updateAuthUI(data.session);status.textContent='Erfolgreich angemeldet.';
+}
+async function loadBuyerOrders(userId){
+ const list=document.getElementById('buyerOrders');list.textContent='Bestellungen werden geladen …';
+ const {data,error}=await db.from('orders').select('id,total_amount,currency,status,created_at').eq('buyer_id',userId).order('created_at',{ascending:false});
+ if(error){list.textContent='Bestellungen konnten nicht geladen werden: '+error.message;return}
+ list.replaceChildren();
+ if(!data?.length){list.textContent='Du hast bisher noch keine Bestellungen.';return}
+ data.forEach(order=>{
+  const row=document.createElement('div');row.style.cssText='padding:10px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere';
+  const date=new Date(order.created_at).toLocaleString('de-DE');
+  const total=new Intl.NumberFormat('de-DE',{style:'currency',currency:order.currency||'EUR'}).format(Number(order.total_amount));
+  row.textContent=date+' · '+total+' · Status: '+order.status+' · Bestellnummer: '+order.id;
+  list.append(row);
+ });
+}
+document.getElementById('buyerLogoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){document.getElementById('buyerAuthStatus').textContent=error.message;return}await updateAuthUI(null);say('Du bist abgemeldet.')});
 async function loginSeller(){
  try{
   const email=document.getElementById('sellerEmail').value.trim(),password=document.getElementById('sellerPassword').value;
