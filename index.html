@@ -78,6 +78,7 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 <label style="font-size:12px;grid-column:1/-1">Beschreibung<textarea id="realDescription" maxlength="2000" rows="3" placeholder="Produktbeschreibung" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px;border:1px solid #ddd;border-radius:6px"></textarea></label>
 <button type="submit" style="grid-column:1/-1;border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">Produkt veröffentlichen</button>
 </form>
+<div style="margin-top:18px;border-top:1px solid #eee;padding-top:14px"><h3 style="font-size:16px;margin:0 0 10px">Meine Produkte</h3><div id="sellerProductList" class="hint">Deine Angebote werden geladen …</div></div>
 <button id="logoutBtn" type="button" style="margin-top:10px;border:1px solid #ddd;background:white;border-radius:6px;padding:9px 14px">Abmelden</button>
 </div>
 <p class="hint" id="sellerStatus" role="status" style="margin-top:10px">Verbinde mit VAYORA …</p></section>
@@ -121,6 +122,40 @@ async function loadLiveProducts(){
  data.forEach(p=>{const before=document.getElementById('productGrid').children.length;addLiveProduct(p);document.getElementById('productGrid').firstElementChild.classList.add('live-product')});
  filterProducts();
 }
+async function loadSellerProducts(){
+ const {data:{session}}=await db.auth.getSession();
+ const list=document.getElementById('sellerProductList');if(!list)return;
+ if(!session){list.textContent='Bitte anmelden, um deine Produkte zu sehen.';return}
+ const {data,error}=await db.from('products').select('id,name,price,currency,status').eq('seller_id',session.user.id).order('created_at',{ascending:false});
+ if(error){list.textContent='Produkte konnten nicht geladen werden: '+error.message;return}
+ list.replaceChildren();
+ if(!data.length){list.textContent='Du hast noch keine Produkte eingestellt.';return}
+ data.forEach(p=>{
+  const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #eee;flex-wrap:wrap';
+  const details=document.createElement('div');details.style.cssText='flex:1;min-width:130px';
+  const title=document.createElement('strong');title.textContent=p.name;title.style.cssText='display:block;color:#333;font-size:13px';
+  const meta=document.createElement('span');meta.textContent=new Intl.NumberFormat('de-DE',{style:'currency',currency:p.currency||'EUR'}).format(Number(p.price))+' · '+(p.status==='published'?'Online':p.status==='paused'?'Pausiert':'Entwurf');meta.style.cssText='font-size:11px;color:#777';
+  details.append(title,meta);
+  const action=document.createElement('button');action.type='button';action.textContent=p.status==='published'?'Pausieren':'Veröffentlichen';action.style.cssText='border:1px solid #f85625;color:#e84c20;background:white;border-radius:5px;padding:7px 9px;font-size:11px';
+  action.addEventListener('click',async()=>{
+   action.disabled=true;
+   const next=p.status==='published'?'paused':'published';
+   const {error:updateError}=await db.from('products').update({status:next}).eq('id',p.id).eq('seller_id',session.user.id);
+   if(updateError){say('Status konnte nicht geändert werden: '+updateError.message);action.disabled=false;return}
+   say(next==='paused'?'Produkt pausiert.':'Produkt wieder veröffentlicht.');
+   await loadSellerProducts();await loadLiveProducts();
+  });
+  const del=document.createElement('button');del.type='button';del.textContent='Löschen';del.style.cssText='border:1px solid #ddd;color:#555;background:white;border-radius:5px;padding:7px 9px;font-size:11px';
+  del.addEventListener('click',async()=>{
+   if(!confirm('Dieses Produkt endgültig löschen?'))return;
+   del.disabled=true;
+   const {error:deleteError}=await db.from('products').delete().eq('id',p.id).eq('seller_id',session.user.id);
+   if(deleteError){say('Produkt konnte nicht gelöscht werden: '+deleteError.message);del.disabled=false;return}
+   say('Produkt gelöscht.');await loadSellerProducts();await loadLiveProducts();
+  });
+  row.append(details,action,del);list.append(row);
+ });
+}
 async function ensureSellerProfile(user){
  const {data,error}=await db.from('seller_profiles').select('user_id,shop_name').eq('user_id',user.id).maybeSingle();
  if(error){say('Händlerprofil konnte nicht geprüft werden: '+error.message);return}
@@ -148,7 +183,7 @@ document.getElementById('loginBtn').addEventListener('click',async()=>{
  say('Anmeldung läuft …');
  const {data,error}=await db.auth.signInWithPassword({email:document.getElementById('sellerEmail').value.trim(),password:document.getElementById('sellerPassword').value});
  if(error){say('Anmeldung fehlgeschlagen: '+error.message);return}
- await updateAuthUI(data.session);say('Erfolgreich angemeldet.');await loadLiveProducts();
+ await updateAuthUI(data.session);say('Erfolgreich angemeldet.');await loadLiveProducts();await loadSellerProducts();
 });
 document.getElementById('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){say(error.message);return}await updateAuthUI(null);say('Du bist abgemeldet.')});
 document.getElementById('realProductForm').addEventListener('submit',async e=>{
@@ -158,13 +193,13 @@ document.getElementById('realProductForm').addEventListener('submit',async e=>{
  const {error}=await db.from('products').insert(payload);
  if(error){say('Produkt konnte nicht gespeichert werden: '+error.message);return}
  say('Produkt wurde in der gemeinsamen VAYORA-Datenbank veröffentlicht.');
- e.target.reset();await loadLiveProducts();
+ e.target.reset();await loadLiveProducts();await loadSellerProducts();
 });
 (async()=>{
  try{
   await loadCategories();await loadLiveProducts();
   const {data:{session}}=await db.auth.getSession();await updateAuthUI(session);
-  db.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session)});
+  db.auth.onAuthStateChange(async(_event,session)=>{await updateAuthUI(session);if(session)await loadSellerProducts()});
   say('VAYORA ist mit Supabase verbunden.');
  }catch(err){say('Verbindungsfehler: '+err.message)}
 })();
