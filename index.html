@@ -115,6 +115,11 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 <button type="submit" style="grid-column:1/-1;border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">Händlerprüfung beantragen</button>
 </form>
 </div>
+<div id="adminPanel" hidden style="border:2px solid #333;border-radius:8px;padding:12px;margin:14px 0">
+<h3 style="font-size:17px;margin:0 0 8px">VAYORA – Händlerverwaltung</h3>
+<p class="hint">Nur für den Plattform-Administrator. Hier kannst du Händleranträge prüfen und freigeben.</p>
+<div id="adminApplications" class="hint">Anträge werden geladen …</div>
+</div>
 <form id="realProductForm" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
 <label style="font-size:12px;grid-column:1/-1">Produktname<input id="realName" required maxlength="120" placeholder="Produktname" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
 <label style="font-size:12px">Preis in EUR<input id="realPrice" required type="number" min="0.01" max="999999" step="0.01" placeholder="19,99" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
@@ -378,6 +383,52 @@ document.getElementById('verificationForm').addEventListener('submit',async e=>{
  say('Händlerantrag eingereicht. Nach Prüfung erhältst du die Freigabe.');
  await loadSellerVerification(session.user.id);
 });
+async function loadAdminPanel(userId){
+ const panel=document.getElementById('adminPanel');
+ const list=document.getElementById('adminApplications');
+ panel.hidden=true;
+ const {data:admin,error:adminError}=await db.from('platform_admins').select('user_id').eq('user_id',userId).maybeSingle();
+ if(adminError||!admin)return;
+ panel.hidden=false;
+ list.textContent='Händleranträge werden geladen …';
+ const {data:applications,error}=await db.from('seller_verifications').select('seller_id,legal_name,business_name,country,business_address,contact_email,contact_phone,registration_number,status,submitted_at').order('submitted_at',{ascending:false});
+ if(error){list.textContent='Anträge konnten nicht geladen werden: '+error.message;return}
+ list.replaceChildren();
+ if(!applications?.length){list.textContent='Noch keine Händleranträge vorhanden.';return}
+ applications.forEach(app=>{
+  const card=document.createElement('div');
+  card.style.cssText='border-top:1px solid #eee;padding:12px 0;font-size:13px';
+  const title=document.createElement('strong');
+  title.textContent=app.business_name+' · '+app.status;
+  title.style.cssText='display:block;font-size:14px;margin-bottom:6px';
+  const details=document.createElement('div');
+  details.style.cssText='color:#555;line-height:1.55;overflow-wrap:anywhere';
+  details.textContent='Name: '+app.legal_name+' | Land: '+app.country+' | Adresse: '+app.business_address+' | E-Mail: '+app.contact_email+' | Telefon: '+app.contact_phone+(app.registration_number?' | Registernummer: '+app.registration_number:'')+' | Eingereicht: '+new Date(app.submitted_at).toLocaleString('de-DE');
+  card.append(title,details);
+  if(app.status==='pending'){
+   const actions=document.createElement('div');
+   actions.style.cssText='display:flex;gap:8px;margin-top:9px';
+   const approve=document.createElement('button');
+   approve.type='button';approve.textContent='Händler freigeben';
+   approve.style.cssText='border:0;border-radius:5px;background:#16834a;color:white;padding:9px 12px;font-weight:bold';
+   const reject=document.createElement('button');
+   reject.type='button';reject.textContent='Ablehnen';
+   reject.style.cssText='border:1px solid #c33;border-radius:5px;background:white;color:#b22;padding:9px 12px';
+   async function review(status,button){
+    if(!confirm(status==='approved'?'Diesen Händler freigeben?':'Diesen Händlerantrag ablehnen?'))return;
+    approve.disabled=true;reject.disabled=true;
+    const {error:updateError}=await db.from('seller_verifications').update({status,reviewed_at:new Date().toISOString()}).eq('seller_id',app.seller_id);
+    if(updateError){say('Antrag konnte nicht aktualisiert werden: '+updateError.message);approve.disabled=false;reject.disabled=false;return}
+    say(status==='approved'?'Händler wurde freigegeben.':'Händlerantrag wurde abgelehnt.');
+    await loadAdminPanel(userId);
+   }
+   approve.addEventListener('click',()=>review('approved',approve));
+   reject.addEventListener('click',()=>review('rejected',reject));
+   actions.append(approve,reject);card.append(actions);
+  }
+  list.append(card);
+ });
+}
 async function loadSellerProducts(){
  const {data:{session}}=await db.auth.getSession();
  const list=document.getElementById('sellerProductList');if(!list)return;
@@ -435,7 +486,7 @@ async function updateAuthUI(session){
  if(topTab){topTab.textContent=loggedIn?'Mein Händlerbereich':'Verkäufer werden';}
  if(bottomTab){bottomTab.hidden=!loggedIn;}
  if(sectionTitle){sectionTitle.textContent=loggedIn?'Mein Händlerbereich':'Händlerbereich';}
- if(loggedIn){document.getElementById('signedInAs').textContent='Angemeldet als '+session.user.email;await ensureSellerProfile(session.user);await loadSellerVerification(session.user.id)}else{document.getElementById('verificationPanel').hidden=true;document.getElementById('realProductForm').hidden=true}
+ if(loggedIn){document.getElementById('signedInAs').textContent='Angemeldet als '+session.user.email;await ensureSellerProfile(session.user);await loadSellerVerification(session.user.id);await loadAdminPanel(session.user.id)}else{document.getElementById('verificationPanel').hidden=true;document.getElementById('realProductForm').hidden=true;document.getElementById('adminPanel').hidden=true}
 }
 async function saveSellerProfile(){
  const btn=document.getElementById('saveProfileBtn');
