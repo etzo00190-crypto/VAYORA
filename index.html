@@ -82,8 +82,8 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 <label style="font-size:12px">Shopname (nur bei Registrierung)<input id="shopName" maxlength="80" placeholder="Mein VAYORA-Shop" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
 <label style="font-size:12px">E-Mail<input id="sellerEmail" type="email" autocomplete="email" required placeholder="name@beispiel.de" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
 <label style="font-size:12px;grid-column:1/-1">Passwort<input id="sellerPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Mindestens 8 Zeichen" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
-<button id="registerBtn" type="button" style="border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">Shop registrieren</button>
-<button id="loginBtn" type="button" style="border:1px solid #f85625;border-radius:6px;background:white;color:#e84c20;padding:12px;font-weight:bold">Anmelden</button>
+<button id="registerBtn" type="button" onclick="registerSeller()" style="border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">Shop registrieren</button>
+<button id="loginBtn" type="button" onclick="loginSeller()" style="border:1px solid #f85625;border-radius:6px;background:white;color:#e84c20;padding:12px;font-weight:bold">Anmelden</button>
 </div>
 <div id="sellerTools" hidden style="margin-top:14px">
 <p id="signedInAs" class="hint"></p>
@@ -303,21 +303,28 @@ async function saveSellerProfile(){
  finally{btn.disabled=false;btn.textContent='Shop-Informationen speichern'}
 }
 document.getElementById('saveProfileBtn').addEventListener('touchend',function(e){e.preventDefault();saveSellerProfile()},{passive:false});
-document.getElementById('registerBtn').addEventListener('click',async()=>{
- const email=document.getElementById('sellerEmail').value.trim(),password=document.getElementById('sellerPassword').value,shop=document.getElementById('shopName').value.trim();
- if(!email||password.length<8||!shop){say('Bitte Shopname, E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.');return}
- say('Registrierung läuft …');
- const {data,error}=await db.auth.signUp({email,password,options:{data:{shop_name:shop}}});
- if(error){say('Registrierung fehlgeschlagen: '+error.message);return}
- if(data.session){await updateAuthUI(data.session);say('Shopkonto erstellt. Du kannst jetzt Produkte einstellen.')}
- else say('Registrierung gestartet. Bitte bestätige zuerst den Link in deiner E-Mail und melde dich danach hier an.');
-});
-document.getElementById('loginBtn').addEventListener('click',async()=>{
- say('Anmeldung läuft …');
- const {data,error}=await db.auth.signInWithPassword({email:document.getElementById('sellerEmail').value.trim(),password:document.getElementById('sellerPassword').value});
- if(error){say('Anmeldung fehlgeschlagen: '+error.message);return}
- await updateAuthUI(data.session);say('Erfolgreich angemeldet.');await loadLiveProducts();await loadSellerProducts();
-});
+async function registerSeller(){
+ try{
+  const email=document.getElementById('sellerEmail').value.trim(),password=document.getElementById('sellerPassword').value,shop=document.getElementById('shopName').value.trim();
+  if(!email||password.length<8||!shop){say('Bitte Shopname, E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.');return}
+  say('Registrierung läuft …');
+  const {data,error}=await db.auth.signUp({email,password,options:{data:{shop_name:shop}}});
+  if(error){say('Registrierung fehlgeschlagen: '+error.message);return}
+  if(data.session){await updateAuthUI(data.session);say('Shopkonto erstellt. Du kannst jetzt Produkte einstellen.')}
+  else say('Registrierung gestartet. Bitte bestätige zuerst den Link in deiner E-Mail und melde dich danach hier an.');
+ }catch(e){say('Registrierungsfehler: '+(e.message||e))}
+}
+async function loginSeller(){
+ try{
+  const email=document.getElementById('sellerEmail').value.trim(),password=document.getElementById('sellerPassword').value;
+  if(!email||!password){say('Bitte E-Mail und Passwort eingeben.');return}
+  const btn=document.getElementById('loginBtn');btn.disabled=true;btn.textContent='Anmeldung läuft …';say('Anmeldung läuft …');
+  const {data,error}=await db.auth.signInWithPassword({email,password});
+  if(error){say('Anmeldung fehlgeschlagen: '+error.message);return}
+  await updateAuthUI(data.session);say('Erfolgreich angemeldet.');await loadLiveProducts();await loadSellerProducts();
+ }catch(e){say('Anmeldefehler: '+(e.message||e))}
+ finally{const btn=document.getElementById('loginBtn');btn.disabled=false;btn.textContent='Anmelden'}
+}
 document.getElementById('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){say(error.message);return}await updateAuthUI(null);say('Du bist abgemeldet.')});
 document.getElementById('realProductForm').addEventListener('submit',async e=>{
  e.preventDefault();const {data:{session}}=await db.auth.getSession();if(!session){say('Bitte zuerst anmelden.');return}
