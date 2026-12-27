@@ -24,7 +24,7 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 .categories{display:flex;gap:9px;overflow:auto;padding-bottom:2px}.cat{border:1px solid #eee;border-radius:20px;background:#fff;padding:9px 14px;white-space:nowrap;font-size:13px}.cat.active{background:#fff0eb;border-color:var(--orange);color:var(--orange);font-weight:bold}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .card{border:1px solid #eee;border-radius:8px;overflow:hidden;background:white;min-width:0;position:relative}
-.pic{height:150px;display:grid;place-items:center;background:linear-gradient(145deg,#f8f8f8,#eee);font-size:64px;position:relative}
+.pic{height:150px;display:grid;place-items:center;background:linear-gradient(145deg,#f8f8f8,#eee);font-size:64px;position:relative}.pic img{width:100%;height:100%;object-fit:contain;background:#fff}
 .tag{position:absolute;top:8px;left:8px;background:#ff4d37;color:white;font-size:10px;font-weight:bold;padding:4px 6px;border-radius:3px}
 .info{padding:10px}.name{font-size:13px;line-height:1.35;height:34px;overflow:hidden}.price{font-size:19px;font-weight:800;margin:8px 0 3px}.old{font-size:11px;color:#999;text-decoration:line-through;margin-left:4px}.rating{font-size:11px;color:#777}.add{margin-top:9px;border:0;border-radius:5px;background:#fff0eb;color:#e84c20;font-weight:bold;width:100%;padding:8px;font-size:12px}
 .deal{color:var(--orange);font-size:12px;font-weight:bold}
@@ -76,6 +76,7 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 <label style="font-size:12px">Preis in EUR<input id="realPrice" required type="number" min="0.01" max="999999" step="0.01" placeholder="19,99" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
 <label style="font-size:12px">Kategorie<select id="realCategory" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px;background:white"></select></label>
 <label style="font-size:12px;grid-column:1/-1">Beschreibung<textarea id="realDescription" maxlength="2000" rows="3" placeholder="Produktbeschreibung" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px;border:1px solid #ddd;border-radius:6px"></textarea></label>
+<label style="font-size:12px;grid-column:1/-1">Produktbild (JPG, PNG oder WebP; max. 5 MB)<input id="realImage" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;width:100%;padding:10px;border:1px solid #ddd;border-radius:6px;margin-top:5px;background:white"></label>
 <button type="submit" style="grid-column:1/-1;border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">Produkt veröffentlichen</button>
 </form>
 <div style="margin-top:18px;border-top:1px solid #eee;padding-top:14px"><h3 style="font-size:16px;margin:0 0 10px">Meine Produkte</h3><div id="sellerProductList" class="hint">Deine Angebote werden geladen …</div></div>
@@ -101,7 +102,7 @@ const statusEl=document.getElementById('sellerStatus');
 function say(msg){statusEl.textContent=msg}
 function addLiveProduct(p){
  const card=document.createElement('article');card.className='card';card.dataset.cat=p.categories?.name||'Alle';card.dataset.name=p.name;
- const pic=document.createElement('div');pic.className='pic';pic.textContent='📦';
+ const pic=document.createElement('div');pic.className='pic';if(p.image_url){const image=document.createElement('img');image.src=p.image_url;image.alt=p.name;image.loading='lazy';pic.append(image)}else{pic.textContent='📦'}
  const info=document.createElement('div');info.className='info';
  const name=document.createElement('div');name.className='name';name.textContent=p.name;
  const price=document.createElement('div');price.className='price';price.textContent=new Intl.NumberFormat('de-DE',{style:'currency',currency:p.currency||'EUR'}).format(Number(p.price));
@@ -116,7 +117,7 @@ async function loadCategories(){
  data.forEach(cat=>{const opt=document.createElement('option');opt.value=cat.id;opt.textContent=cat.name;select.append(opt)});
 }
 async function loadLiveProducts(){
- const {data,error}=await db.from('products').select('id,name,price,currency,category_id,categories(name)').eq('status','published').order('created_at',{ascending:false});
+ const {data,error}=await db.from('products').select('id,name,price,currency,image_url,category_id,categories(name)').eq('status','published').order('created_at',{ascending:false});
  if(error){say('Produkte konnten nicht geladen werden: '+error.message);return}
  document.querySelectorAll('.live-product').forEach(el=>el.remove());
  data.forEach(p=>{const before=document.getElementById('productGrid').children.length;addLiveProduct(p);document.getElementById('productGrid').firstElementChild.classList.add('live-product')});
@@ -188,11 +189,22 @@ document.getElementById('loginBtn').addEventListener('click',async()=>{
 document.getElementById('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){say(error.message);return}await updateAuthUI(null);say('Du bist abgemeldet.')});
 document.getElementById('realProductForm').addEventListener('submit',async e=>{
  e.preventDefault();const {data:{session}}=await db.auth.getSession();if(!session){say('Bitte zuerst anmelden.');return}
- const payload={seller_id:session.user.id,category_id:Number(document.getElementById('realCategory').value),name:document.getElementById('realName').value.trim(),description:document.getElementById('realDescription').value.trim(),price:Number(document.getElementById('realPrice').value),currency:'EUR',stock:1,status:'published'};
- say('Produkt wird gespeichert …');
+ const file=document.getElementById('realImage').files[0];
+ if(file&&(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)){say('Bitte JPG, PNG oder WebP bis maximal 5 MB auswählen.');return}
+ say('Produkt wird vorbereitet …');
+ let imageUrl=null;
+ if(file){
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=session.user.id+'/'+crypto.randomUUID()+'.'+ext;
+  const {error:uploadError}=await db.storage.from('product-images').upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError){say('Bild-Upload fehlgeschlagen: '+uploadError.message);return}
+  imageUrl=db.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+ }
+ const payload={seller_id:session.user.id,category_id:Number(document.getElementById('realCategory').value),name:document.getElementById('realName').value.trim(),description:document.getElementById('realDescription').value.trim(),price:Number(document.getElementById('realPrice').value),currency:'EUR',stock:1,status:'published',image_url:imageUrl};
+ say('Produkt wird in VAYORA veröffentlicht …');
  const {error}=await db.from('products').insert(payload);
  if(error){say('Produkt konnte nicht gespeichert werden: '+error.message);return}
- say('Produkt wurde in der gemeinsamen VAYORA-Datenbank veröffentlicht.');
+ say('Produkt mit Bild wurde in der gemeinsamen VAYORA-Datenbank veröffentlicht.');
  e.target.reset();await loadLiveProducts();await loadSellerProducts();
 });
 (async()=>{
