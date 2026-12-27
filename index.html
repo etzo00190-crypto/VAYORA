@@ -162,11 +162,15 @@ function renderCart(){
  cartItems.forEach(item=>{
   total+=item.price*item.quantity;
   const row=document.createElement('div');row.className='cart-row';
-  const name=document.createElement('div');name.className='cart-name';name.textContent=item.name+' × '+item.quantity;
+  const details=document.createElement('div');details.className='cart-name';
+  const name=document.createElement('div');name.textContent=item.name+' × '+item.quantity;
+  const seller=document.createElement('div');seller.style.cssText='font-size:11px;color:#777;font-weight:normal;margin-top:4px';seller.textContent=item.sellerId?'Händler: '+item.sellerId.slice(0,8):'Demo-Angebot';
+  const unit=document.createElement('div');unit.style.cssText='font-size:11px;color:#777;font-weight:normal;margin-top:3px';unit.textContent='Einzelpreis: '+money(item.price);
+  details.append(name,seller,unit);
   const price=document.createElement('div');price.className='cart-price';price.textContent=money(item.price*item.quantity);
   const remove=document.createElement('button');remove.className='cart-remove';remove.type='button';remove.textContent='Entfernen';
   remove.addEventListener('click',()=>{cartItems=cartItems.filter(x=>x.id!==item.id);updateCart()});
-  row.append(name,price,remove);list.append(row);
+  row.append(details,price,remove);list.append(row);
  });
  document.getElementById('cartTotal').textContent=money(total);
 }
@@ -188,7 +192,7 @@ function addFromCard(card,button){
  const match=raw.match(/[0-9]+(?:[.,][0-9]{1,2})?/);
  const price=match?Number(match[0].replace(',','.')):0;
  if(!price){say('Für dieses Produkt ist kein gültiger Preis hinterlegt.');return}
- addCartItem({id:card.dataset.productId||'demo-'+name,name,price},button);
+ addCartItem({id:card.dataset.productId||'demo-'+name,name,price,sellerId:card.dataset.sellerId||''},button);
 }
 document.querySelectorAll('.add').forEach(btn=>btn.addEventListener('click',()=>addFromCard(btn.closest('.card'),btn)));
 document.querySelectorAll('a[href="#warenkorb"]').forEach(link=>link.addEventListener('click',e=>{e.preventDefault();document.getElementById('cartBackdrop').classList.add('open')}));
