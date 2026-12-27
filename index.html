@@ -214,6 +214,7 @@ const SUPABASE_KEY='sb_publishable_QmkF7hgGISa4ACUZXjPqJQ_UGBDAjRh';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const CART_STORAGE_KEY='vayora_cart_v1';
 let cartItems=[];
+let cartCouponCodes={};
 try{const savedCart=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||'[]');if(Array.isArray(savedCart))cartItems=savedCart.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&Number.isFinite(Number(x.price))&&Number(x.price)>=0&&Number.isInteger(Number(x.quantity))&&Number(x.quantity)>0).map(x=>({...x,price:Number(x.price),quantity:Number(x.quantity)}));}catch(e){cartItems=[]}
 const money=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
 function renderCart(){
@@ -232,6 +233,15 @@ function renderCart(){
   const remove=document.createElement('button');remove.className='cart-remove';remove.type='button';remove.textContent='Entfernen';
   remove.addEventListener('click',()=>{cartItems=cartItems.filter(x=>x.id!==item.id);updateCart()});
   row.append(details,price,remove);list.append(row);
+ });
+ const sellerIds=[...new Set(cartItems.filter(item=>item.sellerId).map(item=>item.sellerId))];
+ sellerIds.forEach(sellerId=>{
+  const wrap=document.createElement('div');wrap.style.cssText='margin-top:12px;padding:12px;border:1px solid #e5e5e5;border-radius:12px';
+  const label=document.createElement('label');label.textContent='Gutschein für Händler '+sellerId.slice(0,8);label.style.cssText='display:block;font-size:13px;font-weight:600;margin-bottom:7px';
+  const input=document.createElement('input');input.type='text';input.placeholder='Gutscheincode';input.value=cartCouponCodes[sellerId]||'';input.autocomplete='off';input.style.cssText='width:100%;padding:11px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box';
+  input.addEventListener('input',()=>{const code=input.value.trim().toUpperCase();if(code)cartCouponCodes[sellerId]=code;else delete cartCouponCodes[sellerId]});
+  const hint=document.createElement('div');hint.textContent='Der Gutschein wird beim Bestellen geprüft.';hint.style.cssText='font-size:11px;color:#777;margin-top:5px';
+  wrap.append(label,input,hint);list.append(wrap);
  });
  document.getElementById('cartTotal').textContent=money(total);
 }
@@ -267,10 +277,15 @@ async function placeOrder(){
   const {data:{session}}=await db.auth.getSession();
   if(!session){status.textContent='Bitte melde dich zuerst an. Die Käufer-Anmeldung ergänzen wir als Nächstes.';return}
   const items=cartItems.map(item=>({product_id:item.id,quantity:item.quantity}));
-  const {data,error}=await db.rpc('create_vayora_order',{p_items:items});
+  const {data,error}=await db.rpc('create_vayora_order',{p_items:items,p_coupon_codes:cartCouponCodes});
   if(error){status.textContent='Bestellung fehlgeschlagen: '+error.message;return}
-  cartItems=[];updateCart();
-  status.textContent='Bestellung erfolgreich angelegt. Bestellnummer: '+data;
+  let confirmation='Bestellung erfolgreich angelegt. Bestellnummer: '+data;
+  const {data:orderInfo}=await db.from('orders').select('total_amount,currency').eq('id',data).single();
+  const {data:orderLines}=await db.from('order_items').select('discount_amount').eq('order_id',data);
+  const discount=(orderLines||[]).reduce((sum,line)=>sum+Number(line.discount_amount||0),0);
+  if(orderInfo){const currency=orderInfo.currency||'EUR';const fmt=value=>new Intl.NumberFormat('de-DE',{style:'currency',currency}).format(Number(value||0));confirmation+=' Gesamt: '+fmt(orderInfo.total_amount)+'. Gutscheinrabatt: '+fmt(discount)+'.'}
+  cartItems=[];cartCouponCodes={};updateCart();
+  status.textContent=confirmation;
   say('Eine neue Bestellung wurde angelegt.');
  }catch(error){status.textContent='Fehler: '+(error.message||error)}
  finally{button.disabled=false;button.textContent='Bestellung aufgeben'}
