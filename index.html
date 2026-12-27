@@ -347,7 +347,9 @@ async function loadSellerVerification(userId){
  const {data,error}=await db.from('seller_verifications').select('*').eq('seller_id',userId).maybeSingle();
  if(error){message.textContent='Prüfstatus konnte nicht geladen werden: '+error.message;form.hidden=true;return}
  if(!data){
+  form.dataset.resubmit='false';
   message.textContent='Bitte reiche deine Geschäftsdaten ein. Danach prüfen wir deinen Händlerantrag.';
+  form.querySelector('button[type="submit"]').textContent='Händlerprüfung beantragen';
   form.hidden=false;return;
  }
  if(data.status==='approved'){
@@ -358,8 +360,17 @@ async function loadSellerVerification(userId){
   message.textContent='Dein Händlerantrag wird geprüft. Bis zur Freigabe kannst du noch keine Produkte veröffentlichen.';
   form.hidden=true;return;
  }
- message.textContent='Dein Antrag wurde noch nicht freigegeben. Bitte kontaktiere VAYORA, bevor du erneut einen Antrag stellst.';
- form.hidden=true;
+ document.getElementById('verifyLegalName').value=data.legal_name||'';
+ document.getElementById('verifyBusinessName').value=data.business_name||'';
+ document.getElementById('verifyCountry').value=data.country||'';
+ document.getElementById('verifyEmail').value=data.contact_email||'';
+ document.getElementById('verifyAddress').value=data.business_address||'';
+ document.getElementById('verifyPhone').value=data.contact_phone||'';
+ document.getElementById('verifyRegistration').value=data.registration_number||'';
+ form.dataset.resubmit='true';
+ message.textContent='Dein Antrag wurde abgelehnt. Du kannst deine Angaben hier korrigieren und erneut einreichen.';
+ form.querySelector('button[type="submit"]').textContent='Angaben korrigieren und erneut einreichen';
+ form.hidden=false;
 }
 document.getElementById('verificationForm').addEventListener('submit',async e=>{
  e.preventDefault();
@@ -377,9 +388,16 @@ document.getElementById('verificationForm').addEventListener('submit',async e=>{
  };
  const button=e.target.querySelector('button[type="submit"]');
  button.disabled=true;button.textContent='Antrag wird gesendet …';
- const {error}=await db.from('seller_verifications').insert(payload);
- button.disabled=false;button.textContent='Händlerprüfung beantragen';
- if(error){say('Antrag konnte nicht gesendet werden: '+error.message);return}
+ let result;
+ if(e.target.dataset.resubmit==='true'){
+  result=await db.from('seller_verifications').update({...payload,status:'pending',submitted_at:new Date().toISOString(),reviewed_at:null,admin_note:null}).eq('seller_id',session.user.id).eq('status','rejected');
+ }else{
+  result=await db.from('seller_verifications').insert(payload);
+ }
+ button.disabled=false;
+ button.textContent=e.target.dataset.resubmit==='true'?'Angaben korrigieren und erneut einreichen':'Händlerprüfung beantragen';
+ if(result.error){say('Antrag konnte nicht gesendet werden: '+result.error.message);return}
+ e.target.dataset.resubmit='false';
  say('Händlerantrag eingereicht. Nach Prüfung erhältst du die Freigabe.');
  await loadSellerVerification(session.user.id);
 });
