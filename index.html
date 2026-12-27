@@ -133,6 +133,17 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 <p class="hint">Nur für den Plattform-Administrator. Hier kannst du Händleranträge prüfen und freigeben.</p>
 <div id="adminApplications" class="hint">Anträge werden geladen …</div>
 </div>
+<div id="sellerDashboard" style="border:1px solid #eee;border-radius:10px;padding:12px;margin:14px 0">
+ <h3 style="font-size:17px;margin:0 0 10px">Shop-Übersicht</h3>
+ <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
+  <div style="background:#f7f7f7;border-radius:8px;padding:11px"><div class="hint">Umsatz*</div><strong id="sellerRevenue" style="font-size:19px">—</strong></div>
+  <div style="background:#f7f7f7;border-radius:8px;padding:11px"><div class="hint">Bestellungen</div><strong id="sellerOrderCount" style="font-size:19px">—</strong></div>
+  <div style="background:#f7f7f7;border-radius:8px;padding:11px"><div class="hint">Verkaufte Stück</div><strong id="sellerUnitsSold" style="font-size:19px">—</strong></div>
+  <div style="background:#f7f7f7;border-radius:8px;padding:11px"><div class="hint">Aktive Produkte</div><strong id="sellerProductCount" style="font-size:19px">—</strong></div>
+ </div>
+ <p class="hint" style="font-size:11px;margin:9px 0 0">*Summe der nicht stornierten Bestellpositionen. Keine Auszahlung oder Gewinnberechnung.</p>
+ <button id="refreshSellerDashboard" type="button" style="margin-top:9px;border:1px solid #ddd;background:white;border-radius:6px;padding:8px 11px">Übersicht aktualisieren</button>
+</div>
 <form id="realProductForm" hidden style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
 <label style="font-size:12px;grid-column:1/-1">Produktname<input id="realName" required maxlength="120" placeholder="Produktname" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
 <label style="font-size:12px">Preis in EUR<input id="realPrice" required type="number" min="0.01" max="999999" step="0.01" placeholder="19,99" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
@@ -515,6 +526,29 @@ async function loadSellerProducts(){
   row.append(details,action,del);list.append(row);
  });
 }
+async function loadSellerDashboard(){
+ const {data:{session}}=await db.auth.getSession();if(!session)return;
+ const ids=['sellerRevenue','sellerOrderCount','sellerUnitsSold','sellerProductCount'];
+ ids.forEach(id=>{const el=document.getElementById(id);if(el)el.textContent='…'});
+ const [ordersResult,productsResult]=await Promise.all([
+  db.from('order_items').select('order_id,unit_price,quantity,currency,status').eq('seller_id',session.user.id),
+  db.from('products').select('id',{count:'exact',head:true}).eq('seller_id',session.user.id).eq('status','published')
+ ]);
+ if(ordersResult.error){say('Shop-Kennzahlen konnten nicht geladen werden: '+ordersResult.error.message);return}
+ if(productsResult.error){say('Produktanzahl konnte nicht geladen werden: '+productsResult.error.message);return}
+ const items=ordersResult.data||[];
+ const active=items.filter(item=>item.status!=='cancelled');
+ const orderCount=new Set(active.map(item=>item.order_id)).size;
+ const units=active.reduce((sum,item)=>sum+Number(item.quantity||0),0);
+ const currencies=[...new Set(active.map(item=>item.currency||'EUR'))];
+ const revenue=active.reduce((sum,item)=>sum+Number(item.unit_price||0)*Number(item.quantity||0),0);
+ const moneyText=currencies.length>1?'Mehrere Währungen':new Intl.NumberFormat('de-DE',{style:'currency',currency:currencies[0]||'EUR'}).format(revenue);
+ document.getElementById('sellerRevenue').textContent=moneyText;
+ document.getElementById('sellerOrderCount').textContent=String(orderCount);
+ document.getElementById('sellerUnitsSold').textContent=String(units);
+ document.getElementById('sellerProductCount').textContent=String(productsResult.count||0);
+}
+document.getElementById('refreshSellerDashboard').addEventListener('click',loadSellerDashboard);
 async function loadSellerOrders(){
  const {data:{session}}=await db.auth.getSession();
  const list=document.getElementById('sellerOrderList');if(!list)return;
@@ -585,7 +619,7 @@ async function updateAuthUI(session){
   await loadBuyerOrders(session.user.id);
  }else if(loggedIn){
   document.getElementById('signedInAs').textContent='Angemeldet als '+session.user.email;
-  await ensureSellerProfile(session.user);await loadSellerVerification(session.user.id);await loadAdminPanel(session.user.id);await loadSellerOrders();
+  await ensureSellerProfile(session.user);await loadSellerVerification(session.user.id);await loadAdminPanel(session.user.id);await loadSellerDashboard();await loadSellerOrders();
  }else{
   document.getElementById('verificationPanel').hidden=true;document.getElementById('realProductForm').hidden=true;document.getElementById('adminPanel').hidden=true;
  }
