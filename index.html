@@ -60,41 +60,113 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
  <article class="card" data-cat="Wohnen" data-name="Dekokissen"><div class="pic">🛋️</div><div class="info"><div class="name">Weiches Dekokissen fürs Zuhause</div><div class="price">11,90 € <span class="old">19,90 €</span></div><div class="rating">⭐ 4,6 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
  <article class="card" data-cat="Technik" data-name="Smartphone Zubehör"><div class="pic">📱</div><div class="info"><div class="name">Praktisches Smartphone-Zubehör</div><div class="price">5,90 € <span class="old">10,90 €</span></div><div class="rating">⭐ 4,8 · Beispielprodukt</div><button class="add">In den Warenkorb</button></div></article>
  </div><p class="notice" id="empty" hidden>Keine passenden Produkte gefunden.</p></section>
- <section class="section" id="verkaeufer"><div class="sectionhead"><h2>Verkäuferbereich – Produkt testen</h2><span class="deal">VORSCHAU</span></div><p class="hint">Trage hier ein Beispielprodukt ein. Es erscheint anschließend in der Produktauswahl auf diesem Gerät.</p><form id="sellerForm" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px"><label style="font-size:12px">Produktname<input id="sellerName" required maxlength="70" placeholder="z. B. Bluetooth-Lautsprecher" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label><label style="font-size:12px">Preis in Euro<input id="sellerPrice" required type="number" min="0.01" max="99999" step="0.01" placeholder="19,99" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label><label style="font-size:12px">Kategorie<select id="sellerCategory" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px;background:white"><option>Technik</option><option>Mode</option><option>Wohnen</option><option>Beauty</option><option>Sport</option><option>Accessoires</option></select></label><label style="font-size:12px">Symbol<select id="sellerEmoji" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px;background:white"><option>📦</option><option>🎧</option><option>📱</option><option>👕</option><option>🏠</option><option>💡</option><option>🎒</option></select></label><button type="submit" style="grid-column:1/-1;border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">＋ Produkt hinzufügen</button></form><p class="hint" id="sellerStatus" role="status" style="margin-top:10px">Demo: Produkte werden nur lokal in diesem Browser gespeichert.</p></section>
+ <section class="section" id="verkaeufer"><div class="sectionhead"><h2>Händlerbereich</h2><span class="deal">BETA</span></div>
+<p class="hint">Melde dich an oder registriere deinen Shop. Nach der Anmeldung kannst du Produkte in die gemeinsame VAYORA-Datenbank einstellen.</p>
+<div id="authPanel" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px">
+<label style="font-size:12px">Shopname (nur bei Registrierung)<input id="shopName" maxlength="80" placeholder="Mein VAYORA-Shop" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
+<label style="font-size:12px">E-Mail<input id="sellerEmail" type="email" autocomplete="email" required placeholder="name@beispiel.de" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
+<label style="font-size:12px;grid-column:1/-1">Passwort<input id="sellerPassword" type="password" autocomplete="current-password" minlength="8" required placeholder="Mindestens 8 Zeichen" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
+<button id="registerBtn" type="button" style="border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">Shop registrieren</button>
+<button id="loginBtn" type="button" style="border:1px solid #f85625;border-radius:6px;background:white;color:#e84c20;padding:12px;font-weight:bold">Anmelden</button>
+</div>
+<div id="sellerTools" hidden style="margin-top:14px">
+<p id="signedInAs" class="hint"></p>
+<form id="realProductForm" style="display:grid;grid-template-columns:1fr 1fr;gap:9px">
+<label style="font-size:12px;grid-column:1/-1">Produktname<input id="realName" required maxlength="120" placeholder="Produktname" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
+<label style="font-size:12px">Preis in EUR<input id="realPrice" required type="number" min="0.01" max="999999" step="0.01" placeholder="19,99" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px"></label>
+<label style="font-size:12px">Kategorie<select id="realCategory" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px;background:white"></select></label>
+<label style="font-size:12px;grid-column:1/-1">Beschreibung<textarea id="realDescription" maxlength="2000" rows="3" placeholder="Produktbeschreibung" style="display:block;width:100%;padding:11px;border:1px solid #ddd;border-radius:6px;margin-top:5px;border:1px solid #ddd;border-radius:6px"></textarea></label>
+<button type="submit" style="grid-column:1/-1;border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">Produkt veröffentlichen</button>
+</form>
+<button id="logoutBtn" type="button" style="margin-top:10px;border:1px solid #ddd;background:white;border-radius:6px;padding:9px 14px">Abmelden</button>
+</div>
+<p class="hint" id="sellerStatus" role="status" style="margin-top:10px">Verbinde mit VAYORA …</p></section>
  <p class="notice">VAYORA befindet sich im Aufbau. Produkte und Preise auf dieser Vorschau sind Platzhalter und können noch nicht gekauft werden.</p>
 </main>
 <nav class="bottom"><a href="#"><b>⌂</b>Start</a><a href="#kategorien"><b>▦</b>Kategorien</a><a href="#angebote"><b>⚡</b>Angebote</a><a href="#warenkorb"><b>🛒</b>Warenkorb <span class="count" id="bottomCount">0</span></a><a href="#konto"><b>☺</b>Konto</a></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL='https://jknosgkonqijrfytxtsp.supabase.co';
+const SUPABASE_KEY='sb_publishable_QmkF7hgGISa4ACUZXjPqJQ_UGBDAjRh';
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let cart=0;
 const updateCart=()=>{document.getElementById('headCount').textContent=cart;document.getElementById('bottomCount').textContent=cart};
 document.querySelectorAll('.add').forEach(btn=>btn.addEventListener('click',()=>{cart++;updateCart();btn.textContent='Hinzugefügt ✓';setTimeout(()=>btn.textContent='In den Warenkorb',900)}));
 document.querySelectorAll('.cat').forEach(btn=>btn.addEventListener('click',()=>{document.querySelectorAll('.cat').forEach(x=>x.classList.remove('active'));btn.classList.add('active');filterProducts()}));
 function filterProducts(){const cat=document.querySelector('.cat.active').dataset.cat;const q=document.getElementById('searchInput').value.trim().toLowerCase();let shown=0;document.querySelectorAll('.card').forEach(card=>{const okCat=cat==='Alle'||card.dataset.cat===cat;const okQ=(card.dataset.name+' '+card.textContent).toLowerCase().includes(q);card.hidden=!(okCat&&okQ);if(!card.hidden)shown++});document.getElementById('empty').hidden=shown>0}
 document.getElementById('searchForm').addEventListener('submit',e=>{e.preventDefault();filterProducts();document.getElementById('produkte').scrollIntoView({behavior:'smooth'})});
-
 document.getElementById('searchInput').addEventListener('input',filterProducts);
-function addSellerProduct(p){
- const card=document.createElement('article');card.className='card';card.dataset.cat=p.category;card.dataset.name=p.name;
- const pic=document.createElement('div');pic.className='pic';pic.textContent=p.emoji;
+const statusEl=document.getElementById('sellerStatus');
+function say(msg){statusEl.textContent=msg}
+function addLiveProduct(p){
+ const card=document.createElement('article');card.className='card';card.dataset.cat=p.categories?.name||'Alle';card.dataset.name=p.name;
+ const pic=document.createElement('div');pic.className='pic';pic.textContent='📦';
  const info=document.createElement('div');info.className='info';
  const name=document.createElement('div');name.className='name';name.textContent=p.name;
- const price=document.createElement('div');price.className='price';price.textContent=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(p.price);
- const rating=document.createElement('div');rating.className='rating';rating.textContent='Neues Beispielprodukt';
- const btn=document.createElement('button');btn.className='add';btn.textContent='In den Warenkorb';
- btn.addEventListener('click',()=>{cart++;updateCart();btn.textContent='Hinzugefügt ✓';setTimeout(()=>btn.textContent='In den Warenkorb',900)});
+ const price=document.createElement('div');price.className='price';price.textContent=new Intl.NumberFormat('de-DE',{style:'currency',currency:p.currency||'EUR'}).format(Number(p.price));
+ const rating=document.createElement('div');rating.className='rating';rating.textContent='Angebot von VAYORA-Händler';
+ const btn=document.createElement('button');btn.className='add';btn.textContent='In den Warenkorb';btn.addEventListener('click',()=>{cart++;updateCart();btn.textContent='Hinzugefügt ✓';setTimeout(()=>btn.textContent='In den Warenkorb',900)});
  info.append(name,price,rating,btn);card.append(pic,info);document.getElementById('productGrid').prepend(card);
 }
-let sellerProducts=[];try{sellerProducts=JSON.parse(localStorage.getItem('vayora_demo_products')||'[]')}catch(e){sellerProducts=[]}
-sellerProducts.forEach(addSellerProduct);
-document.getElementById('sellerForm').addEventListener('submit',e=>{
- e.preventDefault();
- const product={name:document.getElementById('sellerName').value.trim(),price:Number(document.getElementById('sellerPrice').value),category:document.getElementById('sellerCategory').value,emoji:document.getElementById('sellerEmoji').value};
- if(!product.name||!Number.isFinite(product.price)||product.price<=0)return;
- sellerProducts.push(product);
- try{localStorage.setItem('vayora_demo_products',JSON.stringify(sellerProducts));document.getElementById('sellerStatus').textContent='Produkt hinzugefügt und auf diesem Gerät gespeichert.'}
- catch(err){document.getElementById('sellerStatus').textContent='Produkt hinzugefügt. Lokales Speichern ist in diesem Browser nicht verfügbar.'}
- addSellerProduct(product);e.target.reset();filterProducts();
- document.getElementById('produkte').scrollIntoView({behavior:'smooth'});
+async function loadCategories(){
+ const {data,error}=await db.from('categories').select('id,name').order('name');
+ if(error){say('Kategorien konnten nicht geladen werden: '+error.message);return}
+ const select=document.getElementById('realCategory');select.replaceChildren();
+ data.forEach(cat=>{const opt=document.createElement('option');opt.value=cat.id;opt.textContent=cat.name;select.append(opt)});
+}
+async function loadLiveProducts(){
+ const {data,error}=await db.from('products').select('id,name,price,currency,category_id,categories(name)').eq('status','published').order('created_at',{ascending:false});
+ if(error){say('Produkte konnten nicht geladen werden: '+error.message);return}
+ document.querySelectorAll('.live-product').forEach(el=>el.remove());
+ data.forEach(p=>{const before=document.getElementById('productGrid').children.length;addLiveProduct(p);document.getElementById('productGrid').firstElementChild.classList.add('live-product')});
+ filterProducts();
+}
+async function ensureSellerProfile(user){
+ const {data,error}=await db.from('seller_profiles').select('user_id,shop_name').eq('user_id',user.id).maybeSingle();
+ if(error){say('Händlerprofil konnte nicht geprüft werden: '+error.message);return}
+ if(!data){
+  const shop=(document.getElementById('shopName').value.trim()||user.email.split('@')[0]+' Shop');
+  const {error:insertError}=await db.from('seller_profiles').insert({user_id:user.id,shop_name:shop});
+  if(insertError){say('Anmeldung erfolgreich, aber Händlerprofil fehlt noch: '+insertError.message);return}
+ }
+}
+async function updateAuthUI(session){
+ document.getElementById('authPanel').hidden=!!session;
+ document.getElementById('sellerTools').hidden=!session;
+ if(session){document.getElementById('signedInAs').textContent='Angemeldet als '+session.user.email;await ensureSellerProfile(session.user)}
+}
+document.getElementById('registerBtn').addEventListener('click',async()=>{
+ const email=document.getElementById('sellerEmail').value.trim(),password=document.getElementById('sellerPassword').value,shop=document.getElementById('shopName').value.trim();
+ if(!email||password.length<8||!shop){say('Bitte Shopname, E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.');return}
+ say('Registrierung läuft …');
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{shop_name:shop}}});
+ if(error){say('Registrierung fehlgeschlagen: '+error.message);return}
+ if(data.session){await updateAuthUI(data.session);say('Shopkonto erstellt. Du kannst jetzt Produkte einstellen.')}
+ else say('Registrierung gestartet. Bitte bestätige zuerst den Link in deiner E-Mail und melde dich danach hier an.');
 });
+document.getElementById('loginBtn').addEventListener('click',async()=>{
+ say('Anmeldung läuft …');
+ const {data,error}=await db.auth.signInWithPassword({email:document.getElementById('sellerEmail').value.trim(),password:document.getElementById('sellerPassword').value});
+ if(error){say('Anmeldung fehlgeschlagen: '+error.message);return}
+ await updateAuthUI(data.session);say('Erfolgreich angemeldet.');await loadLiveProducts();
+});
+document.getElementById('logoutBtn').addEventListener('click',async()=>{const {error}=await db.auth.signOut();if(error){say(error.message);return}await updateAuthUI(null);say('Du bist abgemeldet.')});
+document.getElementById('realProductForm').addEventListener('submit',async e=>{
+ e.preventDefault();const {data:{session}}=await db.auth.getSession();if(!session){say('Bitte zuerst anmelden.');return}
+ const payload={seller_id:session.user.id,category_id:Number(document.getElementById('realCategory').value),name:document.getElementById('realName').value.trim(),description:document.getElementById('realDescription').value.trim(),price:Number(document.getElementById('realPrice').value),currency:'EUR',stock:1,status:'published'};
+ say('Produkt wird gespeichert …');
+ const {error}=await db.from('products').insert(payload);
+ if(error){say('Produkt konnte nicht gespeichert werden: '+error.message);return}
+ say('Produkt wurde in der gemeinsamen VAYORA-Datenbank veröffentlicht.');
+ e.target.reset();await loadLiveProducts();
+});
+(async()=>{
+ try{
+  await loadCategories();await loadLiveProducts();
+  const {data:{session}}=await db.auth.getSession();await updateAuthUI(session);
+  db.auth.onAuthStateChange((_event,session)=>{updateAuthUI(session)});
+  say('VAYORA ist mit Supabase verbunden.');
+ }catch(err){say('Verbindungsfehler: '+err.message)}
+})();
 </script>
 </body></html>
