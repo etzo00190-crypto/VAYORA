@@ -630,8 +630,11 @@ async function loadBuyerOrders(userId){
  list.replaceChildren();
  if(!data?.length){list.textContent='Du hast bisher noch keine Bestellungen.';return}
  const orderIds=data.map(order=>order.id);
- const {data:items,error:itemError}=await db.from('order_items').select('id,order_id,product_name,unit_price,quantity,currency,status,tracking_number').in('order_id',orderIds);
+ const {data:items,error:itemError}=await db.from('order_items').select('id,order_id,product_id,product_name,unit_price,quantity,currency,status,tracking_number').in('order_id',orderIds);
  if(itemError){list.textContent='Bestellstatus konnten nicht geladen werden: '+itemError.message;return}
+ const {data:reviews,error:reviewError}=await db.from('product_reviews').select('id,order_item_id,rating,review_text').in('order_item_id',items.map(item=>item.id));
+ if(reviewError){list.textContent='Bewertungen konnten nicht geladen werden: '+reviewError.message;return}
+ const reviewed=new Map((reviews||[]).map(review=>[review.order_item_id,review]));
  const statusLabels={pending:'Eingegangen',processing:'In Bearbeitung',shipped:'Versendet',delivered:'Abgeschlossen',cancelled:'Storniert'};
  data.forEach(order=>{
   const row=document.createElement('div');row.style.cssText='padding:12px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere';
@@ -653,6 +656,28 @@ async function loadBuyerOrders(userId){
     const tracking=document.createElement('div');tracking.style.cssText='margin-top:5px;font-size:12px;overflow-wrap:anywhere';tracking.textContent='Sendungsnummer: '+item.tracking_number;
     const trackLink=document.createElement('a');trackLink.href='https://t.17track.net/en#nums='+encodeURIComponent(item.tracking_number);trackLink.target='_blank';trackLink.rel='noopener noreferrer';trackLink.textContent='Sendung verfolgen';trackLink.style.cssText='display:inline-block;margin-top:6px;color:#e95420;font-weight:700;text-decoration:underline';
     line.append(tracking,trackLink);
+   }
+   if(item.status==='delivered'){
+    const existing=reviewed.get(item.id);
+    const reviewArea=document.createElement('div');reviewArea.style.cssText='margin-top:10px;padding-top:9px;border-top:1px solid #ddd';
+    if(existing){
+     const shown=document.createElement('div');shown.style.cssText='font-weight:600';shown.textContent='Deine Bewertung: '+'★'.repeat(existing.rating)+'☆'.repeat(5-existing.rating);
+     const comment=document.createElement('div');comment.className='hint';comment.textContent=existing.review_text||'Kein Kommentar.';
+     reviewArea.append(shown,comment);
+    }else{
+     const prompt=document.createElement('div');prompt.style.cssText='font-weight:600;margin-bottom:6px';prompt.textContent='Wie gefällt dir dieses Produkt?';
+     const stars=document.createElement('select');stars.style.cssText='padding:8px;border:1px solid #ddd;border-radius:6px';[['5','★★★★★ – Sehr gut'],['4','★★★★ – Gut'],['3','★★★ – Mittel'],['2','★★ – Schlecht'],['1','★ – Sehr schlecht']].forEach(([v,label])=>{const option=document.createElement('option');option.value=v;option.textContent=label;stars.append(option)});
+     const comment=document.createElement('textarea');comment.placeholder='Dein Kommentar (optional)';comment.maxLength=1000;comment.rows=2;comment.style.cssText='display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:9px;border:1px solid #ddd;border-radius:6px';
+     const submit=document.createElement('button');submit.type='button';submit.textContent='Bewertung senden';submit.style.cssText='margin-top:7px;border:0;border-radius:6px;background:#f85625;color:white;padding:9px 12px;font-weight:700';
+     submit.addEventListener('click',async()=>{
+      submit.disabled=true;submit.textContent='Wird gespeichert …';
+      const {error:insertError}=await db.from('product_reviews').insert({product_id:item.product_id,buyer_id:userId,order_item_id:item.id,rating:Number(stars.value),review_text:comment.value.trim()||null});
+      if(insertError){say('Bewertung konnte nicht gespeichert werden: '+insertError.message);submit.disabled=false;submit.textContent='Bewertung senden';return}
+      say('Vielen Dank für deine Bewertung!');await loadBuyerOrders(userId);
+     });
+     reviewArea.append(prompt,stars,comment,submit);
+    }
+    line.append(reviewArea);
    }
    row.append(line);
   });
