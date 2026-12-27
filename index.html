@@ -500,7 +500,7 @@ async function loadSellerOrders(){
  const list=document.getElementById('sellerOrderList');if(!list)return;
  if(!session){list.textContent='Bitte anmelden, um deine Bestellungen zu sehen.';return}
  list.textContent='Bestellungen werden geladen …';
- const {data,error}=await db.from('order_items').select('id,order_id,product_name,unit_price,quantity,currency,status,created_at').eq('seller_id',session.user.id).order('created_at',{ascending:false});
+ const {data,error}=await db.from('order_items').select('id,order_id,product_name,unit_price,quantity,currency,status,created_at,tracking_number').eq('seller_id',session.user.id).order('created_at',{ascending:false});
  if(error){list.textContent='Bestellungen konnten nicht geladen werden: '+error.message;return}
  list.replaceChildren();
  if(!data?.length){list.textContent='Du hast bisher noch keine Bestellungen erhalten.';return}
@@ -521,7 +521,17 @@ async function loadSellerOrders(){
    if(updateError){say('Bestellstatus konnte nicht geändert werden: '+updateError.message);save.disabled=false;save.textContent='Status speichern';return}
    say('Bestellstatus aktualisiert.');await loadSellerOrders();
   });
-  controls.append(status,save);card.append(title,meta,controls);list.append(card);
+  const tracking=document.createElement('input');tracking.type='text';tracking.placeholder='Sendungsnummer';tracking.value=item.tracking_number||'';tracking.maxLength=120;tracking.style.cssText='width:100%;box-sizing:border-box;padding:9px;border:1px solid #ddd;border-radius:5px;margin-top:9px';
+  const saveTracking=document.createElement('button');saveTracking.type='button';saveTracking.textContent='Sendungsnummer speichern';saveTracking.style.cssText='border:0;border-radius:5px;background:#222;color:white;padding:8px 11px;font-weight:bold;margin-top:7px';
+  saveTracking.addEventListener('click',async()=>{
+   const value=tracking.value.trim();
+   if(value.length>120){say('Die Sendungsnummer ist zu lang.');return}
+   saveTracking.disabled=true;saveTracking.textContent='Speichert …';
+   const {error:trackingError}=await db.from('order_items').update({tracking_number:value||null}).eq('id',item.id).eq('seller_id',session.user.id);
+   if(trackingError){say('Sendungsnummer konnte nicht gespeichert werden: '+trackingError.message);saveTracking.disabled=false;saveTracking.textContent='Sendungsnummer speichern';return}
+   say('Sendungsnummer gespeichert.');await loadSellerOrders();
+  });
+  card.append(title,meta,controls,tracking,saveTracking);list.append(card);
  });
 }
 async function ensureSellerProfile(user){
@@ -620,7 +630,7 @@ async function loadBuyerOrders(userId){
  list.replaceChildren();
  if(!data?.length){list.textContent='Du hast bisher noch keine Bestellungen.';return}
  const orderIds=data.map(order=>order.id);
- const {data:items,error:itemError}=await db.from('order_items').select('id,order_id,product_name,unit_price,quantity,currency,status').in('order_id',orderIds);
+ const {data:items,error:itemError}=await db.from('order_items').select('id,order_id,product_name,unit_price,quantity,currency,status,tracking_number').in('order_id',orderIds);
  if(itemError){list.textContent='Bestellstatus konnten nicht geladen werden: '+itemError.message;return}
  const statusLabels={pending:'Eingegangen',processing:'In Bearbeitung',shipped:'Versendet',delivered:'Abgeschlossen',cancelled:'Storniert'};
  data.forEach(order=>{
@@ -638,7 +648,9 @@ async function loadBuyerOrders(userId){
    const itemTotal=new Intl.NumberFormat('de-DE',{style:'currency',currency:item.currency||order.currency||'EUR'}).format(Number(item.unit_price)*Number(item.quantity));
    details.textContent='Menge: '+item.quantity+' · '+itemTotal;
    const status=document.createElement('div');status.style.cssText='margin-top:5px;font-weight:600';status.textContent='Status: '+(statusLabels[item.status]||item.status);
-   line.append(name,details,status);row.append(line);
+   line.append(name,details,status);
+   if(item.tracking_number){const tracking=document.createElement('div');tracking.style.cssText='margin-top:5px;font-size:12px;overflow-wrap:anywhere';tracking.textContent='Sendungsnummer: '+item.tracking_number;line.append(tracking)}
+   row.append(line);
   });
   list.append(row);
  });
