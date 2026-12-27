@@ -185,6 +185,7 @@ function updateCart(){
  document.getElementById('bottomCount').textContent=count;
  renderCart();
 }
+updateCart();
 function addCartItem(item,button){
  const found=cartItems.find(x=>x.id===item.id);
  if(found)found.quantity++;else cartItems.push({...item,quantity:1});
