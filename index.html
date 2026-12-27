@@ -155,7 +155,9 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 const SUPABASE_URL='https://jknosgkonqijrfytxtsp.supabase.co';
 const SUPABASE_KEY='sb_publishable_QmkF7hgGISa4ACUZXjPqJQ_UGBDAjRh';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const CART_STORAGE_KEY='vayora_cart_v1';
 let cartItems=[];
+try{const savedCart=JSON.parse(localStorage.getItem(CART_STORAGE_KEY)||'[]');if(Array.isArray(savedCart))cartItems=savedCart.filter(x=>x&&typeof x.id==='string'&&typeof x.name==='string'&&Number.isFinite(Number(x.price))&&Number(x.price)>=0&&Number.isInteger(Number(x.quantity))&&Number(x.quantity)>0).map(x=>({...x,price:Number(x.price),quantity:Number(x.quantity)}));}catch(e){cartItems=[]}
 const money=n=>new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'}).format(n);
 function renderCart(){
  const list=document.getElementById('cartItemsList');if(!list)return;list.replaceChildren();
@@ -177,6 +179,7 @@ function renderCart(){
  document.getElementById('cartTotal').textContent=money(total);
 }
 function updateCart(){
+ try{localStorage.setItem(CART_STORAGE_KEY,JSON.stringify(cartItems))}catch(e){console.warn('Warenkorb konnte nicht lokal gespeichert werden.',e)}
  const count=cartItems.reduce((sum,item)=>sum+item.quantity,0);
  document.getElementById('headCount').textContent=count;
  document.getElementById('bottomCount').textContent=count;
