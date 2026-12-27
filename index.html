@@ -276,7 +276,6 @@ async function saveSellerProfile(){
  }catch(e){status.textContent='Fehler: '+(e.message||e)}
  finally{btn.disabled=false;btn.textContent='Shop-Informationen speichern'}
 }
-document.getElementById('saveProfileBtn').addEventListener('click',saveSellerProfile);
 document.getElementById('saveProfileBtn').addEventListener('touchend',function(e){e.preventDefault();saveSellerProfile()},{passive:false});
 document.getElementById('registerBtn').addEventListener('click',async()=>{
  const email=document.getElementById('sellerEmail').value.trim(),password=document.getElementById('sellerPassword').value,shop=document.getElementById('shopName').value.trim();
