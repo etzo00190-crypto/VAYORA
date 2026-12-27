@@ -182,7 +182,8 @@ function closeProductDetail(){document.getElementById('detailBackdrop').classLis
 document.getElementById('detailClose').addEventListener('click',closeProductDetail);
 document.getElementById('detailBackdrop').addEventListener('click',e=>{if(e.target.id==='detailBackdrop')closeProductDetail()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeProductDetail()});
-\nasync function loadCategories(){
+
+async function loadCategories(){
  const {data,error}=await db.from('categories').select('id,name').order('name');
  if(error){say('Kategorien konnten nicht geladen werden: '+error.message);return}
  const select=document.getElementById('realCategory');select.replaceChildren();
