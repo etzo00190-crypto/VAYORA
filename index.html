@@ -142,6 +142,7 @@ a{color:inherit;text-decoration:none}button,input{font:inherit}.top{background:v
 <button type="submit" style="grid-column:1/-1;border:0;border-radius:6px;background:#f85625;color:white;padding:12px;font-weight:bold">Produkt veröffentlichen</button>
 </form>
 <div style="margin-top:18px;border-top:1px solid #eee;padding-top:14px"><h3 style="font-size:16px;margin:0 0 10px">Meine Produkte</h3><div id="sellerProductList" class="hint">Deine Angebote werden geladen …</div></div>
+<div style="margin-top:18px;border-top:1px solid #eee;padding-top:14px"><h3 style="font-size:16px;margin:0 0 10px">Meine Bestellungen</h3><p class="hint">Hier siehst du Bestellpositionen deiner Kunden und kannst den Bearbeitungsstatus ändern.</p><div id="sellerOrderList" class="hint">Bestellungen werden geladen …</div></div>
 <button id="logoutBtn" type="button" style="margin-top:10px;border:1px solid #ddd;background:white;border-radius:6px;padding:9px 14px">Abmelden</button>
 </div>
 <p class="hint" id="sellerStatus" role="status" style="margin-top:10px">Verbinde mit VAYORA …</p></section>
@@ -494,6 +495,35 @@ async function loadSellerProducts(){
   row.append(details,action,del);list.append(row);
  });
 }
+async function loadSellerOrders(){
+ const {data:{session}}=await db.auth.getSession();
+ const list=document.getElementById('sellerOrderList');if(!list)return;
+ if(!session){list.textContent='Bitte anmelden, um deine Bestellungen zu sehen.';return}
+ list.textContent='Bestellungen werden geladen …';
+ const {data,error}=await db.from('order_items').select('id,order_id,product_name,unit_price,quantity,currency,status,created_at').eq('seller_id',session.user.id).order('created_at',{ascending:false});
+ if(error){list.textContent='Bestellungen konnten nicht geladen werden: '+error.message;return}
+ list.replaceChildren();
+ if(!data?.length){list.textContent='Du hast bisher noch keine Bestellungen erhalten.';return}
+ data.forEach(item=>{
+  const card=document.createElement('div');card.style.cssText='border-top:1px solid #eee;padding:12px 0;font-size:13px';
+  const title=document.createElement('strong');title.textContent=item.product_name;title.style.cssText='display:block;font-size:14px;margin-bottom:5px';
+  const date=new Date(item.created_at).toLocaleString('de-DE');
+  const total=new Intl.NumberFormat('de-DE',{style:'currency',currency:item.currency||'EUR'}).format(Number(item.unit_price)*Number(item.quantity));
+  const meta=document.createElement('div');meta.className='hint';meta.textContent=date+' · Menge: '+item.quantity+' · Gesamt: '+total+' · Bestellnummer: '+item.order_id;meta.style.cssText='font-size:11px;overflow-wrap:anywhere;line-height:1.5';
+  const controls=document.createElement('div');controls.style.cssText='display:flex;gap:7px;align-items:center;margin-top:9px;flex-wrap:wrap';
+  const status=document.createElement('select');status.style.cssText='padding:8px;border:1px solid #ddd;border-radius:5px;max-width:100%';
+  [['pending','Eingegangen'],['processing','In Bearbeitung'],['shipped','Versendet'],['delivered','Abgeschlossen'],['cancelled','Storniert']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;status.append(option)});
+  status.value=item.status;
+  const save=document.createElement('button');save.type='button';save.textContent='Status speichern';save.style.cssText='border:0;border-radius:5px;background:#f85625;color:white;padding:8px 11px;font-weight:bold';
+  save.addEventListener('click',async()=>{
+   save.disabled=true;save.textContent='Speichert …';
+   const {error:updateError}=await db.from('order_items').update({status:status.value}).eq('id',item.id).eq('seller_id',session.user.id);
+   if(updateError){say('Bestellstatus konnte nicht geändert werden: '+updateError.message);save.disabled=false;save.textContent='Status speichern';return}
+   say('Bestellstatus aktualisiert.');await loadSellerOrders();
+  });
+  controls.append(status,save);card.append(title,meta,controls);list.append(card);
+ });
+}
 async function ensureSellerProfile(user){
  const {data,error}=await db.from('seller_profiles').select('user_id,shop_name,country').eq('user_id',user.id).maybeSingle();
  if(error){say('Händlerprofil konnte nicht geprüft werden: '+error.message);return}
@@ -525,7 +555,7 @@ async function updateAuthUI(session){
   await loadBuyerOrders(session.user.id);
  }else if(loggedIn){
   document.getElementById('signedInAs').textContent='Angemeldet als '+session.user.email;
-  await ensureSellerProfile(session.user);await loadSellerVerification(session.user.id);await loadAdminPanel(session.user.id);
+  await ensureSellerProfile(session.user);await loadSellerVerification(session.user.id);await loadAdminPanel(session.user.id);await loadSellerOrders();
  }else{
   document.getElementById('verificationPanel').hidden=true;document.getElementById('realProductForm').hidden=true;document.getElementById('adminPanel').hidden=true;
  }
